@@ -1,0 +1,164 @@
+[
+  {
+    "id": "A",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra A"
+  },
+  {
+    "id": "B",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra B"
+  },
+  {
+    "id": "C",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra C"
+  },
+  {
+    "id": "D",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra D"
+  },
+  {
+    "id": "E",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra E"
+  },
+  {
+    "id": "F",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra F"
+  },
+  {
+    "id": "G",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra G"
+  },
+  {
+    "id": "H",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra H"
+  },
+  {
+    "id": "I",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra I"
+  },
+  {
+    "id": "J",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra J"
+  },
+  {
+    "id": "K",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra K"
+  },
+  {
+    "id": "L",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra L"
+  },
+  {
+    "id": "M",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra M"
+  },
+  {
+    "id": "N",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra N"
+  },
+  {
+    "id": "Ñ",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra Ñ"
+  },
+  {
+    "id": "O",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra O"
+  },
+  {
+    "id": "P",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra P"
+  },
+  {
+    "id": "Q",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra Q"
+  },
+  {
+    "id": "R",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra R"
+  },
+  {
+    "id": "S",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra S"
+  },
+  {
+    "id": "T",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra T"
+  },
+  {
+    "id": "U",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra U"
+  },
+  {
+    "id": "V",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra V"
+  },
+  {
+    "id": "W",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra W"
+  },
+  {
+    "id": "X",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra X"
+  },
+  {
+    "id": "Y",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra Y"
+  },
+  {
+    "id": "Z",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Hacé la seña de la letra Z"
+  }
+]

@@ -60,3 +60,10 @@ class LeaderboardEntry(BaseModel):
     name: str
     avatar_url: str
     best_score: int
+
+
+class DictionaryEntry(BaseModel):
+    id: str
+    nivel: int
+    tipo: str
+    pista: str
