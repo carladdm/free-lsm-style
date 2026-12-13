@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
-from app.routers import health
+from app.routers import auth, health
 
 
 def _validation_message(exc: RequestValidationError) -> str:
@@ -35,6 +35,7 @@ def create_app() -> FastAPI:
         return JSONResponse(status_code=400, content={"detail": _validation_message(exc)})
 
     app.include_router(health.router)
+    app.include_router(auth.router)
     return app
 
 
