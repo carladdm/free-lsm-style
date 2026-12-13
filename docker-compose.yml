@@ -1,0 +1,31 @@
+# Entorno local: LocalStack (DynamoDB + S3) y la API.
+# Uso:
+#   cp backend/.env.example backend/.env
+#   docker compose up --build -d
+#   docker compose exec api python scripts/init_localstack.py
+services:
+  localstack:
+    # Versión fijada: las imágenes nuevas de LocalStack pueden pedir auth token.
+    image: localstack/localstack:3.8
+    ports:
+      - "4566:4566"
+    environment:
+      SERVICES: dynamodb,s3
+      AWS_DEFAULT_REGION: us-east-2
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:4566/_localstack/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    env_file: backend/.env
+    environment:
+      AWS_ENDPOINT_URL: http://localstack:4566
+      S3_PUBLIC_ENDPOINT: http://localhost:4566
+    depends_on:
+      localstack:
+        condition: service_healthy
