@@ -32,3 +32,7 @@ def create_user(name: str, email: str, password_hash: str) -> str:
             raise EmailAlreadyExists(email) from e
         raise
     return user_id
+
+
+def get_by_email(email: str) -> dict | None:
+    return users_table().get_item(Key={"email": email}).get("Item")

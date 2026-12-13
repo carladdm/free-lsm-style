@@ -66,3 +66,57 @@ def test_register_campo_faltante_400(client, falta):
     r = client.post("/auth/register", json=body)
     assert r.status_code == 400
     assert falta in r.json()["detail"]
+
+
+# ---------- POST /auth/login ----------
+
+
+def _login(client, email=TEST_USER["email"], password=TEST_USER["password"]):
+    return client.post("/auth/login", json={"email": email, "password": password})
+
+
+def test_login_ok(client):
+    user_id = client.post("/auth/register", json=TEST_USER).json()["user_id"]
+    r = _login(client)
+    assert r.status_code == 200
+    body = r.json()
+    assert set(body) == {"token", "user"}
+    assert body["user"] == {"user_id": user_id, "name": TEST_USER["name"], "avatar_url": ""}
+
+    from app.security import decode_token
+
+    claims = decode_token(body["token"])
+    assert (claims.user_id, claims.email, claims.name) == (user_id, TEST_USER["email"], TEST_USER["name"])
+
+
+def test_login_email_sin_importar_mayusculas(client):
+    client.post("/auth/register", json=TEST_USER)
+    assert _login(client, email="NICO@Example.com").status_code == 200
+
+
+def test_login_password_incorrecta_401(client):
+    client.post("/auth/register", json=TEST_USER)
+    r = _login(client, password="otra-clave-123")
+    assert r.status_code == 401
+    assert r.json() == {"detail": "Email o contraseña incorrectos"}
+
+
+def test_login_email_inexistente_401_mismo_mensaje(client):
+    r = _login(client, email="nadie@example.com")
+    assert r.status_code == 401
+    assert r.json() == {"detail": "Email o contraseña incorrectos"}
+
+
+def test_login_password_corta_da_401_no_400(client):
+    client.post("/auth/register", json=TEST_USER)
+    assert _login(client, password="x").status_code == 401
+
+
+@pytest.mark.parametrize("body", [{}, {"email": "nico@example.com"}, {"email": "malo", "password": "x"}])
+def test_login_datos_invalidos_400(client, body):
+    r = client.post("/auth/login", json=body)
+    assert r.status_code == 400
+
+
+def test_fixture_token_funciona(token):
+    assert token.count(".") == 2
