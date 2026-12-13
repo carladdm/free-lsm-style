@@ -43,3 +43,14 @@ class UserOut(BaseModel):
 class LoginResponse(BaseModel):
     token: str
     user: UserOut
+
+
+class ScoreRequest(BaseModel):
+    level: Annotated[int, Field(ge=1)]
+    score: Annotated[int, Field(ge=0)]
+    max_streak: Annotated[int, Field(ge=0)]
+    duration_s: Annotated[float, Field(ge=0)]
+
+
+class ScoreResponse(BaseModel):
+    score_id: str
