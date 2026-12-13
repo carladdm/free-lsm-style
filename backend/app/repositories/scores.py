@@ -7,6 +7,7 @@ from decimal import Decimal
 from botocore.exceptions import ClientError
 
 from app.aws import scores_table
+from app.repositories._scan import scan_all
 
 
 def create_score(
@@ -37,3 +38,12 @@ def create_score(
             if e.response["Error"]["Code"] != "ConditionalCheckFailedException":
                 raise
     raise RuntimeError("No se pudo guardar el puntaje")
+
+
+def list_all() -> list[dict]:
+    """user_id, name y score de todos los puntajes (para el ranking)."""
+    return scan_all(
+        scores_table(),
+        ProjectionExpression="user_id, #n, score",
+        ExpressionAttributeNames={"#n": "name"},
+    )

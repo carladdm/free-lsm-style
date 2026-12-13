@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from botocore.exceptions import ClientError
 
 from app.aws import users_table
+from app.repositories._scan import scan_all
 
 
 class EmailAlreadyExists(Exception):
@@ -36,3 +37,12 @@ def create_user(name: str, email: str, password_hash: str) -> str:
 
 def get_by_email(email: str) -> dict | None:
     return users_table().get_item(Key={"email": email}).get("Item")
+
+
+def list_all() -> list[dict]:
+    """user_id, name y avatar_url de todos los usuarios (para el ranking)."""
+    return scan_all(
+        users_table(),
+        ProjectionExpression="user_id, #n, avatar_url",
+        ExpressionAttributeNames={"#n": "name"},  # "name" es palabra reservada
+    )

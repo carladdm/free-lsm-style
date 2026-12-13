@@ -54,3 +54,9 @@ class ScoreRequest(BaseModel):
 
 class ScoreResponse(BaseModel):
     score_id: str
+
+
+class LeaderboardEntry(BaseModel):
+    name: str
+    avatar_url: str
+    best_score: int
