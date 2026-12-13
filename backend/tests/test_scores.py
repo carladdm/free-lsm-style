@@ -4,6 +4,16 @@ import boto3
 import pytest
 
 from app.config import get_settings
+from app.schemas import (
+    DURATION_S_MAX,
+    DURATION_S_MIN,
+    LEVEL_MAX,
+    LEVEL_MIN,
+    MAX_STREAK_MAX,
+    MAX_STREAK_MIN,
+    SCORE_MAX,
+    SCORE_MIN,
+)
 from app.security import create_token
 
 SCORE = {"level": 1, "score": 120, "max_streak": 5, "duration_s": 42.5}
@@ -58,11 +68,36 @@ def test_score_token_expirado_401(client, monkeypatch):
 
 @pytest.mark.parametrize(
     "cambio",
-    [{"level": 0}, {"score": -1}, {"max_streak": -1}, {"duration_s": -0.1}, {"score": "mucho"}],
+    [
+        {"level": LEVEL_MIN - 1},
+        {"level": LEVEL_MAX + 1},
+        {"score": SCORE_MIN - 1},
+        {"score": SCORE_MAX + 1},
+        {"max_streak": MAX_STREAK_MIN - 1},
+        {"max_streak": MAX_STREAK_MAX + 1},
+        {"duration_s": DURATION_S_MIN - 0.1},
+        {"duration_s": DURATION_S_MAX + 0.1},
+        {"score": "mucho"},
+    ],
 )
-def test_score_datos_invalidos_400(client, auth_headers, cambio):
+def test_score_fuera_de_rango_400(client, auth_headers, cambio):
     r = client.post("/scores", json={**SCORE, **cambio}, headers=auth_headers)
     assert r.status_code == 400
+    [campo] = cambio
+    assert campo in r.json()["detail"]
+    assert _scores_items() == []
+
+
+@pytest.mark.parametrize(
+    "limites",
+    [
+        {"level": LEVEL_MIN, "score": SCORE_MIN, "max_streak": MAX_STREAK_MIN, "duration_s": DURATION_S_MIN},
+        {"level": LEVEL_MAX, "score": SCORE_MAX, "max_streak": MAX_STREAK_MAX, "duration_s": DURATION_S_MAX},
+    ],
+)
+def test_score_en_los_limites_201(client, auth_headers, limites):
+    r = client.post("/scores", json=limites, headers=auth_headers)
+    assert r.status_code == 201
 
 
 @pytest.mark.parametrize("falta", list(SCORE))
