@@ -2,6 +2,9 @@ import json
 
 from app.routers.dictionary import DICTIONARY_PATH
 
+VOCALES = ["A", "E", "I", "O", "U"]
+SILABAS = ["MA", "PA", "LA", "SA", "TA"]
+
 
 def test_dictionary_ok_sin_token(client):
     r = client.get("/dictionary")
@@ -12,6 +15,28 @@ def test_dictionary_ok_sin_token(client):
         assert set(e) == {"id", "nivel", "tipo", "pista"}
         assert isinstance(e["id"], str) and isinstance(e["nivel"], int)
         assert isinstance(e["tipo"], str) and isinstance(e["pista"], str)
+
+
+def test_dictionary_nivel_1_vocales(client):
+    nivel1 = [e for e in client.get("/dictionary").json() if e["nivel"] == 1]
+    assert [e["id"] for e in nivel1] == VOCALES
+    for e in nivel1:
+        assert e["tipo"] == "letra"
+        assert e["pista"] == f"Haz la seña de la letra {e['id']}"
+
+
+def test_dictionary_nivel_2_silabas(client):
+    nivel2 = [e for e in client.get("/dictionary").json() if e["nivel"] == 2]
+    assert [e["id"] for e in nivel2] == SILABAS
+    for e in nivel2:
+        assert e["tipo"] == "silaba"
+        assert e["pista"] == f"Haz la seña de la sílaba {e['id']}"
+
+
+def test_dictionary_solo_niveles_1_y_2(client):
+    data = client.get("/dictionary").json()
+    assert len(data) == 10
+    assert {e["nivel"] for e in data} == {1, 2}
 
 
 def test_dictionary_devuelve_el_json(client):
