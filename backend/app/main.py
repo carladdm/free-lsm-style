@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
-from app.routers import auth, dictionary, health, leaderboard, scores
+from app.routers import auth, avatar, dictionary, health, leaderboard, scores
 
 
 def _validation_message(exc: RequestValidationError) -> str:
@@ -39,6 +39,7 @@ def create_app() -> FastAPI:
     app.include_router(scores.router)
     app.include_router(leaderboard.router)
     app.include_router(dictionary.router)
+    app.include_router(avatar.router)
     return app
 
 

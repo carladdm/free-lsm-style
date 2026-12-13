@@ -1,6 +1,6 @@
 """Modelos Pydantic de request/response. Nombres de campos exactos del contrato."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, StringConstraints
 
@@ -67,3 +67,12 @@ class DictionaryEntry(BaseModel):
     nivel: int
     tipo: str
     pista: str
+
+
+class AvatarPresignRequest(BaseModel):
+    content_type: Literal["image/png", "image/jpeg", "image/webp"]
+
+
+class AvatarPresignResponse(BaseModel):
+    upload_url: str
+    avatar_url: str

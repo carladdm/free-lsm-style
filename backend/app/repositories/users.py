@@ -46,3 +46,22 @@ def list_all() -> list[dict]:
         ProjectionExpression="user_id, #n, avatar_url",
         ExpressionAttributeNames={"#n": "name"},  # "name" es palabra reservada
     )
+
+
+class UserNotFound(Exception):
+    pass
+
+
+def set_avatar_url(email: str, avatar_url: str) -> None:
+    """Actualiza avatar_url. Lanza UserNotFound si el usuario no existe."""
+    try:
+        users_table().update_item(
+            Key={"email": email},
+            UpdateExpression="SET avatar_url = :u",
+            ExpressionAttributeValues={":u": avatar_url},
+            ConditionExpression="attribute_exists(email)",
+        )
+    except ClientError as e:
+        if e.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            raise UserNotFound(email) from e
+        raise
