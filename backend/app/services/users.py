@@ -52,16 +52,53 @@ class UserNotFound(Exception):
     pass
 
 
-def set_avatar_url(email: str, avatar_url: str) -> None:
-    """Actualiza avatar_url. Lanza UserNotFound si el usuario no existe."""
+class PendingAvatarChanged(Exception):
+    """La subida pendiente ya no es la que se quiere confirmar (hubo otro presign)."""
+
+
+def _conditional_update(email: str, error: Exception, **kwargs) -> None:
     try:
-        users_table().update_item(
-            Key={"email": email},
-            UpdateExpression="SET avatar_url = :u",
-            ExpressionAttributeValues={":u": avatar_url},
-            ConditionExpression="attribute_exists(email)",
-        )
+        users_table().update_item(Key={"email": email}, **kwargs)
     except ClientError as e:
         if e.response["Error"]["Code"] == "ConditionalCheckFailedException":
-            raise UserNotFound(email) from e
+            raise error from e
         raise
+
+
+def set_pending_avatar_key(email: str, key: str) -> None:
+    """Guarda la key de la subida en curso. Lanza UserNotFound si el usuario no existe.
+
+    avatar_url no cambia hasta confirmar la subida (POST /avatar/confirm).
+    """
+    _conditional_update(
+        email,
+        UserNotFound(email),
+        UpdateExpression="SET pending_avatar_key = :k",
+        ExpressionAttributeValues={":k": key},
+        ConditionExpression="attribute_exists(email)",
+    )
+
+
+def confirm_avatar(email: str, key: str, avatar_url: str) -> None:
+    """Pasa la subida pendiente a avatar_url. Lanza PendingAvatarChanged si ya no es `key`."""
+    _conditional_update(
+        email,
+        PendingAvatarChanged(email),
+        UpdateExpression="SET avatar_url = :u REMOVE pending_avatar_key",
+        ExpressionAttributeValues={":u": avatar_url, ":k": key},
+        ConditionExpression="pending_avatar_key = :k",
+    )
+
+
+def discard_pending_avatar(email: str, key: str) -> None:
+    """Borra la subida pendiente si sigue siendo `key` (si no, no hace nada)."""
+    try:
+        _conditional_update(
+            email,
+            PendingAvatarChanged(email),
+            UpdateExpression="REMOVE pending_avatar_key",
+            ExpressionAttributeValues={":k": key},
+            ConditionExpression="pending_avatar_key = :k",
+        )
+    except PendingAvatarChanged:
+        pass

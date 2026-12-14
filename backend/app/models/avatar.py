@@ -10,3 +10,7 @@ class AvatarPresignRequest(BaseModel):
 class AvatarPresignResponse(BaseModel):
     upload_url: str
     avatar_url: str
+
+
+class AvatarConfirmResponse(BaseModel):
+    avatar_url: str
