@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Query
 
-from app.repositories import scores, users
-from app.schemas import LeaderboardEntry
+from app.services import scores, users
+from app.models.leaderboard import LeaderboardEntry
 
 router = APIRouter(tags=["leaderboard"])
 

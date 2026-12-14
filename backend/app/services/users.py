@@ -1,4 +1,4 @@
-"""Acceso a la tabla Users (PK email)."""
+"""Servicio DynamoDB: tabla Users (PK email)."""
 
 import uuid
 from datetime import datetime, timezone
@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from botocore.exceptions import ClientError
 
 from app.aws import users_table
-from app.repositories._scan import scan_all
+from app.services._scan import scan_all
 
 
 class EmailAlreadyExists(Exception):

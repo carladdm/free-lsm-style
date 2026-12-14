@@ -5,7 +5,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from app.aws import new_avatar_key, public_object_url
 from app.config import get_settings
-from app.schemas import Password
+from app.models.common import Password
 
 
 @pytest.fixture

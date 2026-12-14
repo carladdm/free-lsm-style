@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.aws import new_avatar_key, public_object_url, s3_presign_client
 from app.config import get_settings
-from app.repositories import users
-from app.schemas import AvatarPresignRequest, AvatarPresignResponse
+from app.services import users
+from app.models.avatar import AvatarPresignRequest, AvatarPresignResponse
 from app.security import CurrentUser, get_current_user
 
 router = APIRouter(prefix="/avatar", tags=["avatar"])

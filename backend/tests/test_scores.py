@@ -4,7 +4,7 @@ import boto3
 import pytest
 
 from app.config import get_settings
-from app.schemas import (
+from app.models.scores import (
     DURATION_S_MAX,
     DURATION_S_MIN,
     LEVEL_MAX,

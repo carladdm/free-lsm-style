@@ -4,7 +4,7 @@ from pathlib import Path
 
 from fastapi import APIRouter
 
-from app.schemas import DictionaryEntry
+from app.models.dictionary import DictionaryEntry
 
 router = APIRouter(tags=["dictionary"])
 

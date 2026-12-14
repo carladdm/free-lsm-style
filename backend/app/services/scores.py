@@ -1,4 +1,4 @@
-"""Acceso a la tabla Scores (PK user_id, SK created_at)."""
+"""Servicio DynamoDB: tabla Scores (PK user_id, SK created_at)."""
 
 import uuid
 from datetime import datetime, timezone
@@ -7,7 +7,7 @@ from decimal import Decimal
 from botocore.exceptions import ClientError
 
 from app.aws import scores_table
-from app.repositories._scan import scan_all
+from app.services._scan import scan_all
 
 
 def create_score(

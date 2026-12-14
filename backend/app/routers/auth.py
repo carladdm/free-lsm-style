@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, status
 
-from app.repositories import users
-from app.schemas import LoginRequest, LoginResponse, RegisterRequest, RegisterResponse, UserOut
+from app.services import users
+from app.models.auth import LoginRequest, LoginResponse, RegisterRequest, RegisterResponse, UserOut
 from app.security import create_token, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])

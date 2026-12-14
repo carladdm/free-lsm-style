@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, status
 
-from app.repositories import scores
-from app.schemas import ScoreRequest, ScoreResponse
+from app.services import scores
+from app.models.scores import ScoreRequest, ScoreResponse
 from app.security import CurrentUser, get_current_user
 
 router = APIRouter(tags=["scores"])
