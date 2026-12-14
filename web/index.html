@@ -11,17 +11,29 @@
     <div class="card" style="text-align:center; max-width:400px;">
       <h1>Free LSM Style!</h1>
       <p style="color:var(--muted); font-size:12px;">Aprende Lengua de Señas Mexicana con freestyle.</p>
-      <button id="btnLogin" style="width:100%; margin-bottom:12px;">Iniciar sesión</button>
-      <button id="btnRegistro" style="width:100%;">Crear cuenta</button>
+      <div id="conSesion" hidden>
+        <p class="status">Hola, <span id="nombre"></span></p>
+        <button id="btnJugar" style="width:100%; margin-bottom:12px;">Jugar</button>
+        <button id="btnSalir" class="btn-secundario" style="width:100%;">Cerrar sesión</button>
+      </div>
+      <div id="sinSesion">
+        <button id="btnLogin" style="width:100%; margin-bottom:12px;">Iniciar sesión</button>
+        <button id="btnRegistro" style="width:100%;">Crear cuenta</button>
+      </div>
     </div>
   </div>
+  <script src="js/api.js"></script>
   <script>
-    document.getElementById('btnLogin').addEventListener('click', function() {
-      window.location.href = 'login.html';
-    });
-    document.getElementById('btnRegistro').addEventListener('click', function() {
-      window.location.href = 'register.html';
-    });
+    const s = LsmApi.sesion();
+    if (s) {
+      document.getElementById('conSesion').hidden = false;
+      document.getElementById('sinSesion').hidden = true;
+      document.getElementById('nombre').textContent = s.usuario.name;
+    }
+    document.getElementById('btnJugar').onclick = () => (location.href = 'game.html');
+    document.getElementById('btnSalir').onclick = () => { LsmApi.cerrarSesion(); location.reload(); };
+    document.getElementById('btnLogin').onclick = () => (location.href = 'login.html');
+    document.getElementById('btnRegistro').onclick = () => (location.href = 'register.html');
   </script>
 </body>
 </html>

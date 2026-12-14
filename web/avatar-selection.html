@@ -80,79 +80,105 @@
   <div class="page">
     <div class="card">
       <h1>Elige tu avatar</h1>
-      <p style="color:var(--muted); font-size:12px;">Selecciona un personaje o sube tu propia foto.</p>
+      <p style="color:var(--muted); font-size:12px;">Selecciona un personaje o sube tu propia foto (PNG, JPG o WEBP, hasta 2 MB).</p>
 
-      <div id="estadoSeleccion" class="estado-seleccion">Ningún avatar seleccionado</div>
-
-      <div class="seleccion-container">
-        <div class="opcion-personaje" onclick="seleccionarPersonaje('../game-client/assets/sprites/personajes/Nino.png', 'Nino')">
-          <img src="../game-client/assets/sprites/personajes/Nino.png" alt="Niño" />
-          <span>Niño</span>
-        </div>
-        <div class="opcion-personaje" onclick="seleccionarPersonaje('../game-client/assets/sprites/personajes/Nina.png', 'Niña')">
-          <img src="../game-client/assets/sprites/personajes/Nina.png" alt="Niña" />
-          <span>Niña</span>
-        </div>
-        <div class="opcion-personaje" onclick="seleccionarPersonaje('../game-client/assets/sprites/personajes/Chico.png', 'Chico')">
-          <img src="../game-client/assets/sprites/personajes/Chico.png" alt="Chico" />
-          <span>Adolescente 1</span>
-        </div>
-        <div class="opcion-personaje" onclick="seleccionarPersonaje('../game-client/assets/sprites/personajes/Chica.png', 'Chica')">
-          <img src="../game-client/assets/sprites/personajes/Chica.png" alt="Chica" />
-          <span>Adolescente 2</span>
-        </div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <img id="avatarActual" class="avatar" alt="Avatar actual" />
+        <div id="estadoSeleccion" class="estado-seleccion">Avatar actual</div>
       </div>
 
+      <div class="seleccion-container" id="personajes"></div>
+
       <div class="subir-foto">
-        <label for="fotoPropia" style="cursor:pointer; display:inline-block; padding:10px 20px; border:2px dashed var(--line); border-radius:8px; color:var(--cyan);">
+        <label for="inputFoto" style="display:inline-block; cursor:pointer; padding:12px 24px; border:2px dashed var(--line); border-radius:8px; color:var(--cyan); font-size:13px;">
           📷 Cargar tu propia foto
         </label>
-        <input type="file" id="fotoPropia" accept="image/*" style="display:none;" />
-        <img id="previewFoto" alt="Vista previa de tu foto" />
+        <input type="file" id="inputFoto" accept="image/png,image/jpeg,image/webp" style="display:none;" />
+        <img id="previewFoto" alt="Vista previa" />
       </div>
 
       <button id="btnConfirmar" class="btn-confirmar" disabled>Confirmar avatar y jugar</button>
+      <p id="mensaje" class="mensaje"></p>
+      <a href="game.html" id="linkSaltar" hidden>Seguir con mi avatar actual</a>
     </div>
   </div>
-
+  <script src="js/api.js"></script>
   <script>
-    let avatarSeleccionado = null;
-    const btnConfirmar = document.getElementById('btnConfirmar');
-    const estado = document.getElementById('estadoSeleccion');
-    const opciones = document.querySelectorAll('.opcion-personaje');
-    const inputFoto = document.getElementById('fotoPropia');
-    const previewFoto = document.getElementById('previewFoto');
+    const sesion = LsmApi.exigirSesion();
+    const PERSONAJES = [
+      { archivo: 'Nino.png', nombre: 'Niño' },
+      { archivo: 'Nina.png', nombre: 'Niña' },
+      { archivo: 'Chico.png', nombre: 'Adolescente 1' },
+      { archivo: 'Chica.png', nombre: 'Adolescente 2' },
+    ];
 
-    function seleccionarPersonaje(src, nombre) {
-      avatarSeleccionado = src;
-      opciones.forEach(o => o.classList.remove('seleccionado'));
-      event.currentTarget.classList.add('seleccionado');
-      estado.textContent = 'Avatar seleccionado: ' + nombre;
-      btnConfirmar.disabled = false;
-      previewFoto.style.display = 'none';
+    const contenedor = document.getElementById('personajes');
+    const estado = document.getElementById('estadoSeleccion');
+    const preview = document.getElementById('previewFoto');
+    const btn = document.getElementById('btnConfirmar');
+    const mensaje = document.getElementById('mensaje');
+    let elegido = null; // { tipo: 'personaje', src } | { tipo: 'foto', archivo }
+
+    if (sesion) {
+      LsmApi.mostrarAvatar(document.getElementById('avatarActual'), sesion.usuario.avatar_url);
+      if (sesion.usuario.avatar_url) document.getElementById('linkSaltar').hidden = false;
+      else estado.textContent = 'Todavía no elegiste avatar';
     }
 
-    inputFoto.addEventListener('change', function(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(ev) {
-        avatarSeleccionado = ev.target.result;
-        previewFoto.src = ev.target.result;
-        previewFoto.style.display = 'block';
-        opciones.forEach(o => o.classList.remove('seleccionado'));
-        estado.textContent = 'Tu foto cargada como avatar';
-        btnConfirmar.disabled = false;
+    for (const p of PERSONAJES) {
+      const div = document.createElement('div');
+      div.className = 'opcion-personaje';
+      const img = document.createElement('img');
+      img.src = `assets/personajes/${p.archivo}`;
+      img.alt = p.nombre;
+      const span = document.createElement('span');
+      span.textContent = p.nombre;
+      div.append(img, span);
+      div.onclick = () => {
+        marcar(div);
+        preview.style.display = 'none';
+        elegido = { tipo: 'personaje', src: img.src };
+        estado.textContent = `Elegiste: ${p.nombre}`;
+        btn.disabled = false;
       };
-      reader.readAsDataURL(file);
+      contenedor.append(div);
+    }
+
+    document.getElementById('inputFoto').addEventListener('change', (e) => {
+      const archivo = e.target.files[0];
+      if (!archivo) return;
+      marcar(null);
+      elegido = { tipo: 'foto', archivo };
+      preview.src = URL.createObjectURL(archivo);
+      preview.style.display = 'block';
+      estado.textContent = 'Foto propia seleccionada';
+      btn.disabled = false;
     });
 
-    btnConfirmar.addEventListener('click', function() {
-      if (!avatarSeleccionado) return;
-      const nombre = localStorage.getItem('lsm_nombre') || 'Usuario';
-      localStorage.setItem('lsm_avatar', avatarSeleccionado);
-      localStorage.setItem('lsm_nombre', nombre);
-      window.location.href = 'game.html';
+    function marcar(div) {
+      document.querySelectorAll('.opcion-personaje').forEach((d) => d.classList.remove('seleccionado'));
+      if (div) div.classList.add('seleccionado');
+    }
+
+    btn.addEventListener('click', async () => {
+      if (!elegido) return;
+      btn.disabled = true;
+      mensaje.className = 'mensaje';
+      mensaje.textContent = 'Subiendo avatar…';
+      try {
+        let archivo = elegido.archivo;
+        if (elegido.tipo === 'personaje') {
+          // El personaje se sube como imagen propia: mismo flujo presign → PUT → confirm.
+          const r = await fetch(elegido.src);
+          archivo = await r.blob();
+        }
+        await LsmApi.subirAvatar(archivo);
+        location.href = 'game.html';
+      } catch (err) {
+        mensaje.className = 'mensaje error';
+        mensaje.textContent = err.message;
+        btn.disabled = false;
+      }
     });
   </script>
 </body>
