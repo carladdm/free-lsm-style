@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from app.aws import avatars_base_url
 from app.config import get_settings
 from app.errors import validation_message
-from app.routers import auth, avatar, dictionary, health, leaderboard, scores
+from app.routers import auth, avatar, dictionary, health, leaderboard, lsm, scores
 
 
 def create_app() -> FastAPI:
@@ -33,6 +33,7 @@ def create_app() -> FastAPI:
     app.include_router(leaderboard.router)
     app.include_router(dictionary.router)
     app.include_router(avatar.router)
+    app.include_router(lsm.router)
     return app
 
 
