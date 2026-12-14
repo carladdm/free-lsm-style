@@ -1,0 +1,51 @@
+# Entorno local: LocalStack (DynamoDB + S3), inicialización de recursos y la API.
+# Uso:
+#   cp backend/.env.example backend/.env
+#   docker compose up --build
+services:
+  localstack:
+    # Versión fijada: las imágenes nuevas de LocalStack pueden pedir auth token.
+    image: localstack/localstack:3.8
+    ports:
+      - "4566:4566"
+    environment:
+      SERVICES: dynamodb,s3
+      AWS_DEFAULT_REGION: us-east-2
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:4566/_localstack/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Corre una vez: crea tablas y bucket (infra/init_localstack.py) y termina.
+  # Usa la imagen del backend solo porque ya trae boto3.
+  localstack-init:
+    build: ./backend
+    env_file: backend/.env
+    environment:
+      # Credenciales falsas solo para LocalStack. En ECS se usa el rol de la tarea.
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_ENDPOINT_URL: http://localstack:4566
+    volumes:
+      - ./infra:/infra:ro
+    command: ["python", "/infra/init_localstack.py"]
+    restart: "no"
+    depends_on:
+      localstack:
+        condition: service_healthy
+
+  api:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    env_file: backend/.env
+    environment:
+      # Credenciales falsas solo para LocalStack. En ECS se usa el rol de la tarea.
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_ENDPOINT_URL: http://localstack:4566
+      S3_PUBLIC_ENDPOINT: http://localhost:4566
+    depends_on:
+      localstack-init:
+        condition: service_completed_successfully
