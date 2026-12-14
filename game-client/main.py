@@ -1,5 +1,5 @@
 """
-Bar & Sings: juego de ritmo para practicar Lengua de Señas Mexicana con la cámara.
+Bars & Sings: juego de ritmo para practicar Lengua de Señas Mexicana con la cámara.
 
     python main.py
 
@@ -61,7 +61,7 @@ class App:
                 pygame.mixer.init()
             except pygame.error:
                 print("[aviso] no hay audio; el juego sigue sin sonido")
-        pygame.display.set_caption("Bar & Sings")
+        pygame.display.set_caption("Bars & Sings")
         pygame.display.set_icon(g.microfono(2, False))
         banderas = pygame.SCALED | pygame.RESIZABLE
         try:
@@ -171,7 +171,7 @@ class App:
 
 
 def main():
-    argparse.ArgumentParser(description="Bar & Sings: juego de ritmo de Lengua de Señas Mexicana").parse_args()
+    argparse.ArgumentParser(description="Bars & Sings: juego de ritmo de Lengua de Señas Mexicana").parse_args()
     App().ejecutar()
 
 

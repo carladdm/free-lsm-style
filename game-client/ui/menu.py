@@ -6,7 +6,7 @@ import pygame
 from ui import grafico as g
 from ui.base import Escena, ayuda, dibujar_calle
 
-LOGO_ESQUINA = (436, 40)
+LOGO_CENTRO = (660, 213)       # donde estaba el logo en el diseño
 
 
 class EscenaMenu(Escena):
@@ -58,9 +58,7 @@ class EscenaMenu(Escena):
     def dibujar(self, s):
         beat = self.app.audio.beat
         dibujar_calle(s, self.app.arte, beat, self.app.arte.personajes_menu, 0.5 * g.pulso(beat, 0.25))
-        logo = self.app.arte.logo
-        centro = (LOGO_ESQUINA[0] + logo.get_width() / 2, LOGO_ESQUINA[1] + logo.get_height() / 2)
-        g.dibujar(s, logo, centro, 1.0 + 0.022 * g.pulso(beat, 0.3))
+        g.dibujar(s, self.app.arte.logo, LOGO_CENTRO, 1.0 + 0.022 * g.pulso(beat, 0.3))
         self.opciones.dibujar(s, beat)
         self._dibujar_cuenta(s)
         ayuda(s, "Flechas o ratón para elegir   ·   Enter para aceptar   ·   C: cuenta   ·   F11 pantalla completa")

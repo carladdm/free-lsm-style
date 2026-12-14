@@ -1,18 +1,18 @@
 # syntax=docker/dockerfile:1
-# Cliente del juego Bar & Sings (Linux).
+# Cliente del juego Bars & Sings (Linux).
 #
 # El modelo de manos de MediaPipe se descarga y se verifica (SHA-256) al CONSTRUIR la imagen:
 # el contenedor nunca lo descarga al ejecutarse.
 #
 # Construir:
-#   docker build -t bar-and-sings ./game-client
+#   docker build -t bars-and-sings ./game-client
 #
 # Jugar en Linux (cámara y ventana del escritorio):
 #   xhost +local:docker
 #   docker run --rm -it --device /dev/video0 --group-add video \
 #     -e DISPLAY=$DISPLAY -v /tmp/.X11-unix:/tmp/.X11-unix \
 #     -e API_BASE_URL=http://host.docker.internal:8000 --add-host=host.docker.internal:host-gateway \
-#     bar-and-sings
+#     bars-and-sings
 #
 # En Windows y macOS Docker no puede usar la cámara: ahí se juega con  python main.py
 FROM python:3.12-slim

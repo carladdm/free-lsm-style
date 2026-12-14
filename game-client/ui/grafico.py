@@ -1,5 +1,5 @@
 """
-Todo lo que se dibuja en Bar & Sings: fuentes, textos estilo grafiti, placas de metal,
+Todo lo que se dibuja en Bars & Sings: fuentes, textos estilo grafiti, placas de metal,
 el micrófono indicador, los personajes y las listas de opciones.
 """
 from __future__ import annotations

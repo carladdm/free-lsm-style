@@ -77,8 +77,8 @@ class EscenaDiccionario(Escena):
         # ayudas de teclado y pie
         self._tecla(sup, TECLA_MENU, "B", "VOLVER AL MENÚ")
         self._tecla(sup, TECLA_VOLVER, "ESC", "VOLVER")
-        g.dibujar(sup, g.rotulo("ABECEDARIO LSM • BAR & SINGS", 13, "pixel", relleno=(216, 221, 227), grosor=2),
-                  (1230, 727), ancla="midright")
+        g.dibujar(sup, g.rotulo("ABECEDARIO LSM • BARS & SINGS", 12, "pixel", relleno=(216, 221, 227), grosor=2),
+                  (1230, 745), ancla="midright")       # debajo de las tarjetas X, Y, Z
         return sup
 
     @staticmethod

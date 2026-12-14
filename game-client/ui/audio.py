@@ -1,5 +1,5 @@
 """
-Música y efectos de Bar & Sings, sintetizados con numpy al arrancar (no hay archivos de audio).
+Música y efectos de Bars & Sings, sintetizados con numpy al arrancar (no hay archivos de audio).
 
 La música es un loop de hip-hop (boom bap) a un tempo fijo; el juego lee el beat actual con
 `Audio.beat` para que todo (cuenta regresiva, objetivos, animaciones) vaya a ritmo.
