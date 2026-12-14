@@ -84,3 +84,14 @@ def test_password_invalida(pw):
 @pytest.mark.parametrize("pw", ["12345678", "x" * 72])
 def test_password_valida(pw):
     assert TypeAdapter(Password).validate_python(pw) == pw
+
+
+def test_presign_en_aws_usa_endpoint_regional(settings_env):
+    from app.aws import s3_presign_client
+
+    settings_env(AWS_ENDPOINT_URL=None, S3_PUBLIC_ENDPOINT=None)
+    s = get_settings()
+    url = s3_presign_client().generate_presigned_url(
+        "put_object", Params={"Bucket": s.avatars_bucket, "Key": "avatars/a.png"}, ExpiresIn=60
+    )
+    assert url.startswith(f"https://{s.avatars_bucket}.s3.{s.aws_region}.amazonaws.com/avatars/a.png?")
