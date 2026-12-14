@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free LSM Style — Partida</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .game-container { text-align: center; padding: 40px 20px; }
+    .letter-box {
+      font-size: clamp(60px, 15vw, 120px);
+      font-weight: 900;
+      color: var(--cyan);
+      margin: 40px 0;
+      min-height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .avatar-preview {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      border: 4px solid var(--pink);
+      object-fit: cover;
+      margin-bottom: 20px;
+    }
+    .btn-group { display: flex; gap: 15px; justify-content: center; margin: 30px 0; flex-wrap: wrap; }
+    .btn-success { background: var(--cyan); color: #000; font-weight: 900; }
+    .btn-success:hover { background: #40e0ff; }
+    .btn-error { background: #ff546d; color: white; font-weight: 900; }
+    .btn-error:hover { background: #ff7a8f; }
+    .score { font-size: 24px; color: var(--white); margin: 20px 0; }
+    .feedback { font-size: 18px; margin: 15px 0; height: 24px; }
+    .ok { color: #53ffa9; }
+    .bad { color: #ff546d; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="card">
+      <h1>Partida en curso</h1>
+      <p class="status">Haz la seña de la letra que aparece</p>
+
+      <img id="avatarImg" class="avatar-preview" src="#" alt="Avatar" />
+      <div id="nombreUsuario" class="status"></div>
+
+      <div class="score">Puntos: <span id="puntos">0</span></div>
+      <div class="letter-box" id="letraObjetivo">A</div>
+
+      <div class="feedback" id="feedback"></div>
+
+      <div class="btn-group">
+        <button class="btn btn-success" id="btnAcierto">✓ ACIERTO</button>
+        <button class="btn btn-error" id="btnError">✗ ERROR</button>
+      </div>
+
+      <button id="btnFinalizar" style="margin-top: 30px;">Finalizar partida</button>
+      <a href="index.html" style="margin-top: 10px; display: inline-block;">Volver al inicio</a>
+    </div>
+  </div>
+
+  <script>
+    const letras = ['A', 'E', 'I', 'O', 'U', 'M', 'S', 'T', 'L', 'B'];
+    let puntos = 0;
+    let letraActual = '';
+
+    function cargarPerfil() {
+      const avatar = localStorage.getItem('lsm_avatar');
+      const nombre = localStorage.getItem('lsm_nombre') || 'Usuario';
+      const img = document.getElementById('avatarImg');
+      if (avatar) img.src = avatar;
+      document.getElementById('nombreUsuario').textContent = nombre;
+    }
+
+    function nuevaLetra() {
+      letraActual = letras[Math.floor(Math.random() * letras.length)];
+      document.getElementById('letraObjetivo').textContent = letraActual;
+      document.getElementById('feedback').textContent = '';
+      document.getElementById('feedback').className = 'feedback';
+    }
+
+    function sumarPuntos() {
+      puntos += 10;
+      document.getElementById('puntos').textContent = puntos;
+      mostrarFeedback('¡Correcto!', 'ok');
+    }
+
+    function restarPuntos() {
+      puntos = Math.max(0, puntos - 5);
+      document.getElementById('puntos').textContent = puntos;
+      mostrarFeedback('Intenta otra vez', 'bad');
+    }
+
+    function mostrarFeedback(texto, clase) {
+      const f = document.getElementById('feedback');
+      f.textContent = texto;
+      f.className = 'feedback ' + clase;
+      setTimeout(() => { f.textContent = ''; }, 1500);
+    }
+
+    document.getElementById('btnAcierto').addEventListener('click', () => {
+      sumarPuntos();
+      nuevaLetra();
+    });
+
+    document.getElementById('btnError').addEventListener('click', () => {
+      restarPuntos();
+      nuevaLetra();
+    });
+
+    document.getElementById('btnFinalizar').addEventListener('click', () => {
+      localStorage.setItem('lsm_puntos', puntos);
+      window.location.href = 'dashboard.html';
+    });
+
+    cargarPerfil();
+    nuevaLetra();
+  </script>
+</body>
+</html>
