@@ -253,7 +253,11 @@ class EscenaPartida(Escena):
                 self.app.audio.efecto("aplausos", 0.8)
 
     def _nuevo_turno(self, indice: int, beat: float):
-        anterior = self.cancion.objetivos[indice - 1].texto if indice > 0 else ""
+        # solo se ignora la seña anterior si el turno de antes terminó justo ahora
+        # (entre filas hay un compás de pausa: ahí la misma letra sí debe contar)
+        objetivos = self.cancion.objetivos
+        pegado = indice > 0 and objetivos[indice - 1].fin == objetivos[indice].inicio
+        anterior = objetivos[indice - 1].texto if pegado else ""
         self.adaptador.nuevo_turno(anterior, beat, self.app.motor.cuadros_por_segundo)
 
     def _leer_camara(self):

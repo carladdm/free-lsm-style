@@ -372,7 +372,9 @@ EFECTOS = {
 }
 
 
-def _a_sonido(muestras: np.ndarray) -> pygame.mixer.Sound:
+def _a_sonido(muestras: np.ndarray) -> pygame.mixer.Sound | None:
+    if pygame.mixer.get_init() is None:      # el juego ya se cerró mientras se preparaba
+        return None
     canales = pygame.mixer.get_init()[2]
     if muestras.ndim == 1:
         muestras = np.stack([muestras, muestras], axis=1)
