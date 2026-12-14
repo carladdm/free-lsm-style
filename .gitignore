@@ -30,3 +30,8 @@ game-client/.env
 backend/.env
 frontend/.env
 *.task
+
+# Tests y herramientas locales
+.pytest_cache/
+infra/.env
+.claude/settings.local.json
