@@ -1,32 +1,37 @@
 """Crea en LocalStack las tablas Users y Scores y el bucket de avatares (con CORS y lectura pública).
 
-Idempotente: se puede correr varias veces.
+Idempotente: se puede correr varias veces. Solo usa boto3 y variables de entorno, sin depender
+del código del backend. En docker compose lo corre el servicio `localstack-init` al levantar.
 
-    docker compose exec api python scripts/init_localstack.py
+A mano (con LocalStack en localhost:4566 y las variables de backend/.env cargadas):
+
+    AWS_ENDPOINT_URL=http://localhost:4566 python infra/init_localstack.py
 """
 
 import json
+import os
 import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from botocore.exceptions import ClientError  # noqa: E402
-
-from app.aws import dynamodb_resource, s3_client  # noqa: E402
-from app.config import get_settings  # noqa: E402
+import boto3
+from botocore.exceptions import ClientError
 
 
-def create_table(name: str, key_schema: list[dict], attributes: list[dict]) -> None:
-    client = dynamodb_resource().meta.client
+def env(name: str, default: str | None = None) -> str:
+    value = os.environ.get(name) or default
+    if not value:
+        sys.exit(f"Falta la variable de entorno {name}")
+    return value
+
+
+def create_table(ddb, name: str, key_schema: list[dict], attributes: list[dict]) -> None:
     try:
-        client.create_table(
+        ddb.create_table(
             TableName=name,
             KeySchema=key_schema,
             AttributeDefinitions=attributes,
             BillingMode="PAY_PER_REQUEST",
         )
-        client.get_waiter("table_exists").wait(TableName=name)
+        ddb.get_waiter("table_exists").wait(TableName=name)
         print(f"tabla {name}: creada")
     except ClientError as e:
         if e.response["Error"]["Code"] != "ResourceInUseException":
@@ -34,8 +39,7 @@ def create_table(name: str, key_schema: list[dict], attributes: list[dict]) -> N
         print(f"tabla {name}: ya existía")
 
 
-def create_bucket(name: str, region: str, cors_origins: list[str]) -> None:
-    s3 = s3_client()
+def create_bucket(s3, name: str, region: str, cors_origins: list[str]) -> None:
     try:
         kwargs = {"Bucket": name}
         if region != "us-east-1":
@@ -47,6 +51,7 @@ def create_bucket(name: str, region: str, cors_origins: list[str]) -> None:
             raise
         print(f"bucket {name}: ya existía")
 
+    # CORS: la web hace PUT a la pre-signed URL y GET del avatar.
     s3.put_bucket_cors(
         Bucket=name,
         CORSConfiguration={
@@ -81,17 +86,25 @@ def create_bucket(name: str, region: str, cors_origins: list[str]) -> None:
 
 
 def main() -> None:
-    s = get_settings()
-    if not s.aws_endpoint_url:
+    endpoint = os.environ.get("AWS_ENDPOINT_URL")
+    if not endpoint:
         sys.exit("AWS_ENDPOINT_URL vacía: este script es solo para LocalStack.")
 
+    region = env("AWS_REGION")
+    cors_origins = [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()]
+
+    ddb = boto3.client("dynamodb", region_name=region, endpoint_url=endpoint)
+    s3 = boto3.client("s3", region_name=region, endpoint_url=endpoint)
+
     create_table(
-        s.users_table,
+        ddb,
+        env("USERS_TABLE"),
         [{"AttributeName": "email", "KeyType": "HASH"}],
         [{"AttributeName": "email", "AttributeType": "S"}],
     )
     create_table(
-        s.scores_table,
+        ddb,
+        env("SCORES_TABLE"),
         [
             {"AttributeName": "user_id", "KeyType": "HASH"},
             {"AttributeName": "created_at", "KeyType": "RANGE"},
@@ -101,7 +114,7 @@ def main() -> None:
             {"AttributeName": "created_at", "AttributeType": "S"},
         ],
     )
-    create_bucket(s.avatars_bucket, s.aws_region, s.cors_origins)
+    create_bucket(s3, env("AVATARS_BUCKET"), region, cors_origins)
 
 
 if __name__ == "__main__":

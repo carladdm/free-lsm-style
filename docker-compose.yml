@@ -1,8 +1,7 @@
-# Entorno local: LocalStack (DynamoDB + S3) y la API.
+# Entorno local: LocalStack (DynamoDB + S3), inicialización de recursos y la API.
 # Uso:
 #   cp backend/.env.example backend/.env
-#   docker compose up --build -d
-#   docker compose exec api python scripts/init_localstack.py
+#   docker compose up --build
 services:
   localstack:
     # Versión fijada: las imágenes nuevas de LocalStack pueden pedir auth token.
@@ -18,6 +17,21 @@ services:
       timeout: 3s
       retries: 20
 
+  # Corre una vez: crea tablas y bucket (infra/init_localstack.py) y termina.
+  # Usa la imagen del backend solo porque ya trae boto3.
+  localstack-init:
+    build: ./backend
+    env_file: backend/.env
+    environment:
+      AWS_ENDPOINT_URL: http://localstack:4566
+    volumes:
+      - ./infra:/infra:ro
+    command: ["python", "/infra/init_localstack.py"]
+    restart: "no"
+    depends_on:
+      localstack:
+        condition: service_healthy
+
   api:
     build: ./backend
     ports:
@@ -27,5 +41,5 @@ services:
       AWS_ENDPOINT_URL: http://localstack:4566
       S3_PUBLIC_ENDPOINT: http://localhost:4566
     depends_on:
-      localstack:
-        condition: service_healthy
+      localstack-init:
+        condition: service_completed_successfully
