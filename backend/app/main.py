@@ -5,17 +5,8 @@ from fastapi.responses import JSONResponse
 
 from app.aws import avatars_base_url
 from app.config import get_settings
+from app.errors import validation_message
 from app.routers import auth, avatar, dictionary, health, leaderboard, scores
-
-
-def _validation_message(exc: RequestValidationError) -> str:
-    """Convierte los errores de Pydantic en un mensaje corto: 'campo: problema; ...'."""
-    parts = []
-    for err in exc.errors():
-        loc = [str(p) for p in err.get("loc", ()) if p not in ("body", "query", "path")]
-        field = ".".join(loc)
-        parts.append(f"{field}: {err.get('msg')}" if field else str(err.get("msg")))
-    return "; ".join(parts) or "Datos inválidos"
 
 
 def create_app() -> FastAPI:
@@ -34,7 +25,7 @@ def create_app() -> FastAPI:
     # El contrato usa 400 para datos inválidos (FastAPI por defecto da 422).
     @app.exception_handler(RequestValidationError)
     async def _validation_handler(_: Request, exc: RequestValidationError):
-        return JSONResponse(status_code=400, content={"detail": _validation_message(exc)})
+        return JSONResponse(status_code=400, content={"detail": validation_message(exc)})
 
     app.include_router(health.router)
     app.include_router(auth.router)
