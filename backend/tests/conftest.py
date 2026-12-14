@@ -14,10 +14,12 @@ os.environ.update(
         "JWT_SECRET": "secreto-de-test",
         "JWT_EXPIRES_MINUTES": "60",
         "CORS_ORIGINS": "http://localhost:5500",
+        # Como en AWS: avatares servidos por CloudFront.
+        "AVATARS_CDN_URL": "https://dtest.cloudfront.net",
     }
 )
 # Vacías (no borradas) para que no se lean de un backend/.env local.
-for var in ("AWS_ENDPOINT_URL", "S3_PUBLIC_ENDPOINT", "AVATARS_CDN_URL"):
+for var in ("AWS_ENDPOINT_URL", "S3_PUBLIC_ENDPOINT"):
     os.environ[var] = ""
 os.environ.pop("AWS_PROFILE", None)
 

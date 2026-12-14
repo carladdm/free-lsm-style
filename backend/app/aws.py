@@ -57,15 +57,22 @@ def new_avatar_key(user_id: str, content_type: str) -> str:
     return f"avatars/{user_id}/{uuid.uuid4().hex}.{ext}"
 
 
-def public_object_url(key: str) -> str:
-    """URL pública de un avatar.
+def avatars_base_url() -> str:
+    """Base de las URLs públicas de avatares.
 
-    - AWS: {AVATARS_CDN_URL}/{key} (CloudFront delante del bucket).
-    - Local: {S3_PUBLIC_ENDPOINT}/{bucket}/{key} (LocalStack, path-style).
+    - AWS: AVATARS_CDN_URL (CloudFront delante del bucket).
+    - Local: {S3_PUBLIC_ENDPOINT}/{bucket} (LocalStack, path-style). Si falta S3_PUBLIC_ENDPOINT
+      y hay AWS_ENDPOINT_URL, config usa http://localhost:4566.
+    Lanza RuntimeError si no hay ninguna: la API lo verifica al arrancar.
     """
     s = get_settings()
     if s.avatars_cdn_url:
-        return f"{s.avatars_cdn_url.rstrip('/')}/{key}"
+        return s.avatars_cdn_url.rstrip("/")
     if s.s3_public_endpoint:
-        return f"{s.s3_public_endpoint.rstrip('/')}/{s.avatars_bucket}/{key}"
-    raise RuntimeError("Configurar AVATARS_CDN_URL (AWS) o S3_PUBLIC_ENDPOINT (local)")
+        return f"{s.s3_public_endpoint.rstrip('/')}/{s.avatars_bucket}"
+    raise RuntimeError("Configurar AVATARS_CDN_URL (AWS) o AWS_ENDPOINT_URL/S3_PUBLIC_ENDPOINT (local)")
+
+
+def public_object_url(key: str) -> str:
+    """URL pública de un avatar: {avatars_base_url()}/{key}."""
+    return f"{avatars_base_url()}/{key}"

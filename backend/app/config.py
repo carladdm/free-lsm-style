@@ -1,8 +1,11 @@
 from functools import lru_cache
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from typing import Annotated
+
+
+LOCALSTACK_PUBLIC_ENDPOINT = "http://localhost:4566"
 
 
 class Settings(BaseSettings):
@@ -35,6 +38,14 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             return [o.strip() for o in v.split(",") if o.strip()]
         return v
+
+
+    @model_validator(mode="after")
+    def _local_public_endpoint(self):
+        # En local (LocalStack) sin S3_PUBLIC_ENDPOINT: el host que ve el navegador por defecto.
+        if self.aws_endpoint_url and not self.s3_public_endpoint:
+            self.s3_public_endpoint = LOCALSTACK_PUBLIC_ENDPOINT
+        return self
 
 
 @lru_cache

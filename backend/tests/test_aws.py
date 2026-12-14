@@ -41,9 +41,25 @@ def test_public_url_sin_cdn_usa_endpoint_local(settings_env):
 
 
 def test_public_url_sin_configuracion_falla(settings_env):
-    settings_env(AVATARS_CDN_URL="", S3_PUBLIC_ENDPOINT=None)
+    settings_env(AVATARS_CDN_URL="", S3_PUBLIC_ENDPOINT=None, AWS_ENDPOINT_URL=None)
     with pytest.raises(RuntimeError):
         public_object_url("avatars/u1/abc.png")
+
+
+def test_local_sin_s3_public_endpoint_usa_localhost(settings_env):
+    settings_env(
+        AVATARS_CDN_URL=None, S3_PUBLIC_ENDPOINT=None, AWS_ENDPOINT_URL="http://localstack:4566"
+    )
+    bucket = get_settings().avatars_bucket
+    assert public_object_url("avatars/u1/abc.png") == f"http://localhost:4566/{bucket}/avatars/u1/abc.png"
+
+
+def test_api_no_arranca_sin_configuracion_de_avatares(settings_env):
+    from app.main import create_app
+
+    settings_env(AVATARS_CDN_URL=None, S3_PUBLIC_ENDPOINT=None, AWS_ENDPOINT_URL=None)
+    with pytest.raises(RuntimeError):
+        create_app()
 
 
 def test_avatar_key_unica_por_subida():
