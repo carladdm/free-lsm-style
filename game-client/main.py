@@ -1,22 +1,41 @@
 """
 Bar & Sings: juego de ritmo para practicar Lengua de Señas Mexicana con la cámara.
 
-    python juego.py
+    python main.py
 
-Nivel 1: vocales. Nivel 2: sílabas (consonante + vocal).
+Loop principal del juego. Nivel 1: vocales. Nivel 2: sílabas (consonante + vocal).
+- ui/              pantallas, dibujo y audio
+- lsm_adapter.py   niveles, estabilización y cámara + MediaPipe (usa reglas_lsm.py)
+- api_client.py    conexión con el backend
 """
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 
 import pygame
 
-import grafico as g
-from audio import Audio
-from motor import MotorLSM
+from api_client import ClienteAPI, Sesion, Tarea
+from lsm_adapter import MotorLSM
+from ui import grafico as g
+from ui.audio import Audio
 
 FPS = 60
+CARPETA = os.path.dirname(os.path.abspath(__file__))
+
+
+def cargar_env(ruta: str = os.path.join(CARPETA, ".env")):
+    """Lee game-client/.env (copia de .env.example) sin pisar variables ya definidas."""
+    if not os.path.exists(ruta):
+        return
+    with open(ruta, encoding="utf-8") as archivo:
+        for linea in archivo:
+            linea = linea.strip()
+            if not linea or linea.startswith("#") or "=" not in linea:
+                continue
+            clave, valor = linea.split("=", 1)
+            os.environ.setdefault(clave.strip(), valor.strip().strip('"').strip("'"))
 
 
 class Arte:
@@ -34,6 +53,7 @@ class Arte:
 
 class App:
     def __init__(self):
+        cargar_env()
         pygame.mixer.pre_init(44100, -16, 2, 512)
         pygame.init()
         if pygame.mixer.get_init() is None:
@@ -55,12 +75,20 @@ class App:
         self.audio = Audio()
         self.arte = Arte()
         self.indice_camara: int | None = None
+        # backend: el JWT solo vive en memoria mientras el juego está abierto
+        self.api = ClienteAPI()
+        self.sesion: Sesion | None = None
+        self.sin_cuenta = False
+        self.ultimo_email = ""
+        self._servidor: bool | None = None
+        self._revision: Tarea | None = None
+        self.revisar_servidor()
         self.corriendo = True
         self._mano = False
         self._siguiente = None
         self._fundido = 0.0          # 0 = nada, 1 = negro
         self._fundiendo = 0          # 1 oscureciendo, -1 aclarando
-        from escenas.menu import EscenaMenu
+        from ui.menu import EscenaMenu
         self.escena = EscenaMenu(self)
         self.escena.entrar()
 
@@ -68,6 +96,24 @@ class App:
         self.pantalla.fill(g.MARINO)
         g.dibujar(self.pantalla, g.rotulo(texto, 48, relleno=g.GRAFITI, grosor=4), (g.ANCHO // 2, g.ALTO // 2))
         pygame.display.flip()
+
+    # ---- servidor -------------------------------------------------------------
+    def revisar_servidor(self):
+        """Pregunta en segundo plano si el backend está operativo (GET /health)."""
+        if self._revision is None:
+            self._servidor = None
+            self._revision = Tarea(self.api.disponible)
+
+    @property
+    def servidor_en_linea(self) -> bool | None:
+        if self._revision is not None and self._revision.lista:
+            self._servidor = bool(self._revision.resultado)
+            self._revision = None
+        return self._servidor
+
+    @servidor_en_linea.setter
+    def servidor_en_linea(self, valor: bool | None):
+        self._servidor = valor
 
     # ---- navegación ----------------------------------------------------------
     def ir(self, escena):

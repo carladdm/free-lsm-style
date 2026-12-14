@@ -11,11 +11,9 @@ import time
 
 import pygame
 
-import grafico as g
-from escenas.base import Escena, ayuda, dibujar_calle
-from motor import MotorLSM
-from reglas_lsm import CONSONANTES, VOCALES, ArmadorSilabas, ConfirmadorLetra
-from ritmo import BEATS_CUENTA, NIVELES, Cancion
+from lsm_adapter import BEATS_CUENTA, NIVELES, AdaptadorNivel, Cancion, MotorLSM
+from ui import grafico as g
+from ui.base import Escena, ayuda, dibujar_calle
 
 FEED = pygame.Rect(454, 424, 436, 278)          # hueco blanco del diseño: aquí va la cámara
 MARCO = FEED.inflate(40, 40)
@@ -23,8 +21,6 @@ PLACA_DICC = pygame.Rect(268, 0, 207, 56)
 PLACA_PAUSA = pygame.Rect(815, 0, 207, 56)
 FILA_Y = 292
 PISTA_Y = 377
-FRAMES_CONFIRMAR = 5          # se ajusta al empezar cada turno
-ESPERA_VOCAL = 3.0
 
 JUICIOS = {
     "perfecto": ("¡PERFECTO!", g.GRAFITI_FRIO, "perfecto"),
@@ -40,13 +36,12 @@ class EscenaPartida(Escena):
         self.nivel = NIVELES[nivel_idx]
         self.puntaje_previo = puntaje_previo
         self.cancion = Cancion(self.nivel)
-        self.confirmador = ConfirmadorLetra(FRAMES_CONFIRMAR, 1 if self.nivel.numero == 1 else 2,
-                                            permitidas=self.nivel.letras)
-        self.armador = ArmadorSilabas(ESPERA_VOCAL)
+        self.adaptador = AdaptadorNivel(self.nivel)      # estabilización + nivel 1/2
         self.estado = "preparando"
         self.t = 0.0
         self.t_listo: float | None = None
         self.t_fin = 0.0
+        self.duracion_s = 0.0
         self.ultimo_cuadro = 0
         self.imagen_camara: pygame.Surface | None = None
         self.lectura = None
@@ -56,9 +51,6 @@ class EscenaPartida(Escena):
         self.destello = 0.0
         self.pulso_puntaje = 0.0
         self.pulso_combo = 0.0
-        self.consonante_ok = False
-        self.ignorar: set[str] = set()
-        self.ignorar_hasta = -1.0
         self.cuenta_sonada: set[int] = set()
         self.pausa: g.ListaOpciones | None = None
         self.reanudar_t: float | None = None
@@ -172,12 +164,12 @@ class EscenaPartida(Escena):
         self.app.cursor(False)
 
     def _ir_diccionario(self):
-        from escenas.diccionario import EscenaDiccionario
+        from ui.diccionario import EscenaDiccionario
         self.app.cursor(False)
         self.app.ir(EscenaDiccionario(self.app, volver=self))
 
     def _al_menu(self):
-        from escenas.menu import EscenaMenu
+        from ui.menu import EscenaMenu
         self.app.motor.apagar_camara()
         self.app.audio.detener(300)
         self.app.ir(EscenaMenu(self.app))
@@ -197,8 +189,9 @@ class EscenaPartida(Escena):
         elif self.estado == "jugando":
             self._actualizar_jugando()
         elif self.estado == "terminando" and self.t - self.t_fin > 2.8:
-            from escenas.resultados import EscenaResultados
-            self.app.ir(EscenaResultados(self.app, self.cancion, self.nivel_idx, self.puntaje_previo))
+            from ui.resultados import EscenaResultados
+            self.app.ir(EscenaResultados(self.app, self.cancion, self.nivel_idx, self.puntaje_previo,
+                                         self.duracion_s))
             self.estado = "fuera"
 
     def _actualizar_pausa(self, dt):
@@ -210,8 +203,7 @@ class EscenaPartida(Escena):
             if self.reanudar_t <= 0:
                 self.reanudar_t = None
                 self.pausa = None
-                self.confirmador.reiniciar()
-                self.armador.limpiar()
+                self.adaptador.reiniciar()
                 self.app.audio.reanudar()
                 self.app.audio.efecto("reanudar", 0.6)
             return
@@ -255,20 +247,14 @@ class EscenaPartida(Escena):
             elif ev.tipo == "fin":
                 self.estado = "terminando"
                 self.t_fin = self.t
+                self.duracion_s = max(0.0, self.app.audio.segundos)   # sin contar pausas
                 self.app.audio.detener(1500)
                 self.app.audio.efecto("fanfarria")
                 self.app.audio.efecto("aplausos", 0.8)
 
     def _nuevo_turno(self, indice: int, beat: float):
         anterior = self.cancion.objetivos[indice - 1].texto if indice > 0 else ""
-        self.ignorar = set(anterior)
-        self.ignorar_hasta = beat + 1.0
-        # ~1/3 de segundo sosteniendo la seña, según cuántos cuadros por segundo da la cámara
-        cps = self.app.motor.cuadros_por_segundo or 15
-        self.confirmador.frames = max(3, min(6, round(cps / 3)))
-        self.confirmador.reiniciar()
-        self.armador.limpiar()
-        self.consonante_ok = False
+        self.adaptador.nuevo_turno(anterior, beat, self.app.motor.cuadros_por_segundo)
 
     def _leer_camara(self):
         cuadro = self.app.motor.cuadro
@@ -283,44 +269,18 @@ class EscenaPartida(Escena):
             self._procesar(cuadro.lectura.letra)
 
     def _procesar(self, letra_cruda: str | None):
-        letra = self.confirmador.actualizar(letra_cruda)
         beat = self.beat
         i = self.cancion.indice_en(beat)
-        if not letra or i is None or i in self.cancion.juicios:
+        objetivo = None if i is None or i in self.cancion.juicios else self.cancion.objetivos[i].texto
+        resultado = self.adaptador.leer(letra_cruda, objetivo, beat, time.monotonic())
+        if resultado is None:
             return
-        if letra in self.ignorar and beat < self.ignorar_hasta:
-            return
-        objetivo = self.cancion.objetivos[i].texto
-        if self.nivel.numero == 1:
-            if letra == objetivo:
-                self._acierto(beat)
-            else:
-                self._error(f"Esa es la {letra}, busca la {objetivo}")
-            return
-
-        ahora = time.monotonic()
-        self.armador.caducar(ahora)
-        consonante, vocal = objetivo[0], objetivo[1]
-        if letra in CONSONANTES:
-            if letra == consonante:
-                self.armador.agregar(letra, ahora)
-                if not self.consonante_ok:
-                    self.consonante_ok = True
-                    self.app.audio.efecto("consonante")
-            else:
-                self.armador.limpiar()
-                self.consonante_ok = False
-                self._error(f"Esa es la {letra}, empieza con la {consonante}")
-            return
-        if letra in VOCALES:
-            silaba = self.armador.agregar(letra, ahora)
-            self.consonante_ok = False
-            if silaba == objetivo:
-                self._acierto(beat)
-            elif silaba and len(silaba) == 2:
-                self._error(f"Hiciste {silaba}, busca {objetivo}")
-            else:
-                self._error(f"Primero la {consonante}, luego la {vocal}")
+        if resultado.tipo == "acierto":
+            self._acierto(beat)
+        elif resultado.tipo == "consonante":
+            self.app.audio.efecto("consonante")
+        else:
+            self._error(resultado.mensaje)
 
     def _acierto(self, beat: float):
         acierto = self.cancion.acertar(beat)
@@ -335,7 +295,6 @@ class EscenaPartida(Escena):
         self.pulso_puntaje = 1.0
         self.pulso_combo = 1.0
         self.destello = 1.0
-        self.armador.limpiar()
 
     def _error(self, mensaje: str):
         self.aviso = (mensaje, g.ROJO, self.t)
@@ -399,14 +358,14 @@ class EscenaPartida(Escena):
             g.pastilla(s, "Muestra tu mano a la cámara", (feed.centerx, feed.bottom - 40), 18)
         else:
             g.pastilla(s, f"Veo: {lectura.letra or '—'}", (feed.left + 66, feed.top + 24), 18, color=g.CIAN)
-        if self.nivel.numero == 2 and self.armador.consonante:
-            r = g.pastilla(s, f"{self.armador.consonante} + ?", (feed.right - 60, feed.top + 24), 20, color=g.AMARILLO)
-            resto = self.armador.tiempo_restante(time.monotonic())
+        if self.nivel.numero == 2 and self.adaptador.consonante:
+            r = g.pastilla(s, f"{self.adaptador.consonante} + ?", (feed.right - 60, feed.top + 24), 20, color=g.AMARILLO)
+            resto = self.adaptador.tiempo_restante(time.monotonic())
             pygame.draw.rect(s, g.AMARILLO, (r.left + 8, r.bottom + 3, int((r.width - 16) * resto), 4), border_radius=2)
         barra = pygame.Rect(feed.left + 14, feed.bottom - 16, feed.width - 28, 8)
         pygame.draw.rect(s, (16, 12, 34), barra, border_radius=4)
-        if self.confirmador.progreso > 0:
-            pygame.draw.rect(s, g.VERDE, (barra.left, barra.top, int(barra.width * self.confirmador.progreso),
+        if self.adaptador.progreso > 0:
+            pygame.draw.rect(s, g.VERDE, (barra.left, barra.top, int(barra.width * self.adaptador.progreso),
                                           barra.height), border_radius=4)
 
     def _dibujar_placas(self, s):
@@ -494,7 +453,7 @@ class EscenaPartida(Escena):
             if alfa < 255:
                 sup_esc.set_alpha(alfa)
             s.blit(sup_esc, pos)
-            if estado == "activa" and self.nivel.numero == 2 and self.consonante_ok:
+            if estado == "activa" and self.nivel.numero == 2 and self.adaptador.consonante_ok:
                 encendida = self._estilo(o.texto, "perfecto")
                 encendida = pygame.transform.smoothscale(encendida, sup_esc.get_size())
                 ancho_c = (margen + g.fuente("grafiti", self.tam).size(o.texto[0])[0]) * escala
@@ -560,7 +519,7 @@ class EscenaPartida(Escena):
         objetivo = self.cancion.objetivos[i].texto
         if self.nivel.numero == 1:
             texto = f"Haz la seña de la {objetivo}"
-        elif self.consonante_ok:
+        elif self.adaptador.consonante_ok:
             texto = f"¡Eso! Ahora la {objetivo[1]}"
         else:
             texto = f"{objetivo}: primero la {objetivo[0]}, luego la {objetivo[1]}"

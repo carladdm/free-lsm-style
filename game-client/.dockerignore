@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.pyc
+# El modelo se descarga y verifica dentro del Dockerfile, no se copia del disco
+*.task
+*.task.part
+Dockerfile
+.dockerignore

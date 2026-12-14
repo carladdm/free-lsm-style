@@ -6,8 +6,8 @@ import math
 
 import pygame
 
-import grafico as g
-from escenas.base import Escena
+from ui import grafico as g
+from ui.base import Escena
 from reglas_lsm import VOCALES
 
 PANEL = pygame.Rect(102, 40, 1142, 664)
@@ -100,7 +100,7 @@ class EscenaDiccionario(Escena):
             if e.key == pygame.K_ESCAPE:
                 self._ir(self.volver)
             elif e.key == pygame.K_b:
-                from escenas.menu import EscenaMenu
+                from ui.menu import EscenaMenu
                 self.app.motor.apagar_camara()
                 self._ir(EscenaMenu(self.app))
             elif e.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE) and self.seleccion is not None:
@@ -125,7 +125,7 @@ class EscenaDiccionario(Escena):
             elif boton == "volver" and TECLA_VOLVER.collidepoint(e.pos):
                 self._ir(self.volver)
             elif boton == "menu" and TECLA_MENU.collidepoint(e.pos):
-                from escenas.menu import EscenaMenu
+                from ui.menu import EscenaMenu
                 self.app.motor.apagar_camara()
                 self._ir(EscenaMenu(self.app))
 

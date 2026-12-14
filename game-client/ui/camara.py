@@ -5,9 +5,9 @@ import math
 
 import pygame
 
-import grafico as g
-from escenas.base import Escena, ayuda, dibujar_calle
-from motor import BuscadorCamaras, MotorLSM
+from ui import grafico as g
+from ui.base import Escena, ayuda, dibujar_calle
+from lsm_adapter import BuscadorCamaras, MotorLSM
 
 PROPORCION = 16 / 9
 
@@ -60,7 +60,7 @@ class EscenaCamara(Escena):
         if e.type == pygame.KEYDOWN:
             if e.key == pygame.K_ESCAPE:
                 self.app.audio.efecto("volver")
-                from escenas.menu import EscenaMenu
+                from ui.menu import EscenaMenu
                 self.app.ir(EscenaMenu(self.app))
             elif e.key in (pygame.K_LEFT, pygame.K_a) and vistas:
                 self._elegir((self.seleccion - 1) % len(vistas))
@@ -123,7 +123,7 @@ class EscenaCamara(Escena):
                 self.buscador = None
                 self.app.indice_camara = indice
                 self.app.motor.usar_camara(indice)
-                from escenas.partida import EscenaPartida
+                from ui.partida import EscenaPartida
                 self.app.ir(EscenaPartida(self.app, 0))
                 self.presion = None
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pygame
 
-import grafico as g
+from ui import grafico as g
 
 FAROL = (905, 57)          # foco del poste de luz en el fondo
 

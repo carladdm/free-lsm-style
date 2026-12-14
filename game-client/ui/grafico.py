@@ -14,7 +14,7 @@ import numpy as np
 import pygame
 
 ANCHO, ALTO = 1344, 756
-CARPETA = os.path.dirname(os.path.abspath(__file__))
+CARPETA = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # game-client/
 ASSETS = os.path.join(CARPETA, "assets")
 
 # ---- Paleta (tomada de los diseños) ------------------------------------------
