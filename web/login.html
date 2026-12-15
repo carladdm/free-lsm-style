@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free LSM Style — Iniciar sesión</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page">
+    <div class="card form">
+      <h2>Iniciar sesión</h2>
+      <form id="formLogin">
+        <label for="email">EMAIL</label>
+        <input id="email" type="email" required autocomplete="email" />
+        <label for="password">CONTRASEÑA</label>
+        <input id="password" type="password" required autocomplete="current-password" />
+        <button type="submit" id="btnEnviar">Entrar</button>
+      </form>
+      <p id="mensaje" class="mensaje"></p>
+      <a href="register.html">Crear cuenta</a>
+    </div>
+  </div>
+  <script src="js/api.js"></script>
+  <script>
+    const form = document.getElementById('formLogin');
+    const mensaje = document.getElementById('mensaje');
+    const btn = document.getElementById('btnEnviar');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      btn.disabled = true;
+      mensaje.className = 'mensaje';
+      mensaje.textContent = 'Entrando…';
+      try {
+        const usuario = await LsmApi.iniciarSesion(
+          document.getElementById('email').value.trim(),
+          document.getElementById('password').value
+        );
+        // Sin avatar todavía: primero elegirlo.
+        location.href = usuario.avatar_url ? 'game.html' : 'avatar-selection.html';
+      } catch (err) {
+        mensaje.className = 'mensaje error';
+        mensaje.textContent = err.message;
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

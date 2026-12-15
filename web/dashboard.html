@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free LSM Style — Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .table img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 8px; }
+    .yo td { color: var(--cyan); font-weight: 900; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="card" style="display:flex; flex-direction:column; gap:20px;">
+      <div style="display:flex; align-items:center; gap:16px;">
+        <img id="avatarDash" class="avatar" alt="Avatar" />
+        <div>
+          <h2 id="nombreDash" style="margin:0;"></h2>
+          <p class="status" id="ultimaPartida"></p>
+        </div>
+      </div>
+
+      <div>
+        <button id="btnJugar">Jugar de nuevo</button>
+        <button id="btnAvatar" class="btn-secundario">Cambiar avatar</button>
+      </div>
+
+      <h2>Tablero de puntuaciones</h2>
+      <table class="table">
+        <thead>
+          <tr><th>#</th><th>Usuario</th><th>Mejor puntaje</th></tr>
+        </thead>
+        <tbody id="ranking">
+          <tr><td colspan="3">Cargando…</td></tr>
+        </tbody>
+      </table>
+      <p id="mensaje" class="mensaje"></p>
+
+      <a href="index.html" id="linkSalir">Cerrar sesión</a>
+    </div>
+  </div>
+  <script src="js/api.js"></script>
+  <script>
+    const sesion = LsmApi.exigirSesion();
+    if (sesion) {
+      document.getElementById('nombreDash').textContent = sesion.usuario.name;
+      LsmApi.mostrarAvatar(document.getElementById('avatarDash'), sesion.usuario.avatar_url);
+    }
+
+    const ultima = JSON.parse(sessionStorage.getItem('lsm_ultima_partida') || 'null');
+    if (ultima) {
+      document.getElementById('ultimaPartida').textContent =
+        `Última partida (nivel ${ultima.nivel}): ${ultima.puntos} pts · mejor racha ${ultima.maxRacha}`;
+    }
+
+    document.getElementById('btnJugar').onclick = () => (location.href = 'game.html');
+    document.getElementById('btnAvatar').onclick = () => (location.href = 'avatar-selection.html');
+    document.getElementById('linkSalir').onclick = () => LsmApi.cerrarSesion();
+
+    LsmApi.ranking(10)
+      .then((filas) => {
+        const tbody = document.getElementById('ranking');
+        if (!filas.length) {
+          tbody.innerHTML = '<tr><td colspan="3">Todavía no hay puntajes</td></tr>';
+          return;
+        }
+        tbody.replaceChildren(...filas.map((f, i) => {
+          const tr = document.createElement('tr');
+          // El ranking no trae user_id: se marca la fila propia por nombre y avatar.
+          if (sesion && f.name === sesion.usuario.name && f.avatar_url === sesion.usuario.avatar_url) {
+            tr.className = 'yo';
+          }
+          const pos = document.createElement('td');
+          pos.textContent = i + 1;
+          const usuario = document.createElement('td');
+          const img = document.createElement('img');
+          LsmApi.mostrarAvatar(img, f.avatar_url);
+          img.alt = '';
+          usuario.append(img, document.createTextNode(f.name));
+          const puntos = document.createElement('td');
+          puntos.textContent = f.best_score.toLocaleString('es');
+          tr.append(pos, usuario, puntos);
+          return tr;
+        }));
+      })
+      .catch((err) => {
+        document.getElementById('ranking').innerHTML = '';
+        document.getElementById('mensaje').className = 'mensaje error';
+        document.getElementById('mensaje').textContent = err.message;
+      });
+  </script>
+</body>
+</html>

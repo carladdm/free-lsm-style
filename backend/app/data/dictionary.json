@@ -1,0 +1,62 @@
+[
+  {
+    "id": "A",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Haz la seña de la letra A"
+  },
+  {
+    "id": "E",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Haz la seña de la letra E"
+  },
+  {
+    "id": "I",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Haz la seña de la letra I"
+  },
+  {
+    "id": "O",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Haz la seña de la letra O"
+  },
+  {
+    "id": "U",
+    "nivel": 1,
+    "tipo": "letra",
+    "pista": "Haz la seña de la letra U"
+  },
+  {
+    "id": "MA",
+    "nivel": 2,
+    "tipo": "silaba",
+    "pista": "Haz la seña de la sílaba MA"
+  },
+  {
+    "id": "PA",
+    "nivel": 2,
+    "tipo": "silaba",
+    "pista": "Haz la seña de la sílaba PA"
+  },
+  {
+    "id": "LA",
+    "nivel": 2,
+    "tipo": "silaba",
+    "pista": "Haz la seña de la sílaba LA"
+  },
+  {
+    "id": "SA",
+    "nivel": 2,
+    "tipo": "silaba",
+    "pista": "Haz la seña de la sílaba SA"
+  },
+  {
+    "id": "TA",
+    "nivel": 2,
+    "tipo": "silaba",
+    "pista": "Haz la seña de la sílaba TA"
+  }
+]
