@@ -54,7 +54,7 @@ Quienes comienzan a aprender Lengua de Señas Mexicana suelen depender de imáge
 ### Flujo de Datos End-to-End
 
 1. **Captura y detección local:** El cliente en Pygame captura la cámara con OpenCV + MediaPipe y evalúa la seña mediante `lsm_adapter.py` + `reglas_lsm.py`.
-2. **Autenticación y perfil:** El cliente se comunica vía HTTPS (Amazon API Gateway + ALB) con la API FastAPI en **ECS Fargate**.
+2. **Autenticación y perfil:** El cliente se comunica vía HTTPS (Amazon CloudFront + ALB) con la API FastAPI en **ECS Fargate**.
 3. **Gestión de avatar:** La API genera una **Pre-signed URL** para subir y consultar imágenes directamente en **Amazon S3**.
 4. **Persistencia y ranking:** Al concluir la partida, el cliente envía el puntaje (`POST /scores`), se almacena en **Amazon DynamoDB** y actualiza el tablero global (`GET /leaderboard`).
 
@@ -67,8 +67,8 @@ Quienes comienzan a aprender Lengua de Señas Mexicana suelen depender de imáge
 | **Amazon ECR** | Elastic Container Registry | Almacena y versiona las imágenes Docker del backend listas para despliegue continuo. | 
 | **Amazon ECS Fargate** | Elastic Container Service | Ejecuta el contenedor de la API de forma *serverless* sin administrar instancias EC2. | 
 | **Amazon DynamoDB** | Base de datos NoSQL | Almacena usuarios (`Users`) y puntuaciones (`Scores`) con respuesta en milisegundos. | 
-| **Amazon S3** | Simple Storage Service | Almacena avatares de usuario mediante *pre-signed URLs* seguras. | 
-| **Amazon API Gateway + ALB** | Enrutamiento y balanceo | Punto de entrada HTTPS hacia el backend en Fargate y recursos asociados (`demo.html` / `game.html`). | 
+| **Amazon S3** | Simple Storage Service | Almacena la web estática y los avatares (subidos con *pre-signed URLs*). Buckets privados: solo CloudFront los lee. | 
+| **Amazon CloudFront + ALB** | CDN, enrutamiento y balanceo | Único dominio HTTPS: sirve la web y los avatares desde S3 privado (OAC) y envía la API al ALB, que solo acepta tráfico de CloudFront. | 
 | **Entorno Local** | Docker Compose + LocalStack | Emula S3 y DynamoDB localmente para desarrollar y probar sin depender de credenciales en la nube. | 
 
 ## 4. Estructura del Repositorio
@@ -183,34 +183,55 @@ cd game-client && pytest
 
 * **Entorno desplegado (Demo & Video):** [https://ftq9xrlvxf.execute-api.us-east-2.amazonaws.com/demo.html](https://ftq9xrlvxf.execute-api.us-east-2.amazonaws.com/demo.html)
 
-### 1. Construir y subir la imagen del backend a Amazon ECR
+Toda la infraestructura está en [`infra/aws.yml`](infra/aws.yml) (CloudFormation): DynamoDB, S3, ECR, ECS Fargate, ALB, Secrets Manager, roles de IAM y CloudFront. Se crea y se borra con un comando.
+
+### 1. Crear el stack (sin tareas todavía)
+
+```bash
+aws cloudformation deploy --stack-name free-lsm-style --template-file infra/aws.yml \
+  --capabilities CAPABILITY_NAMED_IAM \
+  --parameter-overrides VpcId=<VPC_ID> SubnetIds=<SUBNET_1>,<SUBNET_2> \
+    CloudFrontPrefixListId=<PREFIX_LIST_ID> DesiredCount=0
+```
+
+`CloudFrontPrefixListId` es la prefix list administrada `com.amazonaws.global.cloudfront.origin-facing` de la región.
+
+### 2. Construir y subir la imagen del backend a Amazon ECR
 
 ```bash
 aws ecr get-login-password --region <REGION> | docker login --username AWS --password-stdin <ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com
-docker build -t free-lsm-backend ./backend
-docker tag free-lsm-backend:latest <ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/free-lsm-backend:latest
-docker push <ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/free-lsm-backend:latest
+docker build --platform linux/amd64 -t free-lsm-style-api ./backend
+docker tag free-lsm-style-api:latest <ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/free-lsm-style-api:latest
+docker push <ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/free-lsm-style-api:latest
 ```
 
-### 2. Configurar infraestructura en ECS Fargate
+### 3. Levantar la API y subir la web
 
-* Crear un clúster en **Amazon ECS (Fargate)** y una *Task Definition* apuntando a la imagen en **ECR**.
-* Asignar un **IAM Task Role** con permisos mínimos necesarios sobre DynamoDB (`Users`, `Scores`) y S3 (`s3:PutObject`, `s3:GetObject` en el bucket de avatares).
-* Exponer el servicio detrás de un **Application Load Balancer (ALB)** y **Amazon API Gateway** con HTTPS.
+* Repetir el `deploy` del paso 1 con `DesiredCount=1`.
+* `aws s3 sync web/ s3://<WebBucketName>/` e invalidar la caché de CloudFront (`aws cloudfront create-invalidation --distribution-id <DistributionId> --paths "/*"`).
+* `WebBucketName`, `DistributionId` y la URL pública salen de los *Outputs* del stack.
 
-### 3. Variables de Entorno en Producción
+### 4. Variables de entorno en producción
+
+Las define la plantilla en la tarea de ECS:
 
 * `AWS_REGION` — Región de despliegue (`us-east-2`).
 * `USERS_TABLE` / `SCORES_TABLE` — Nombres de las tablas en DynamoDB.
 * `AVATARS_BUCKET` — Bucket S3 para fotos de perfil.
+* `AVATARS_CDN_URL` — Dominio de CloudFront desde el que se ven los avatares. **Obligatoria en AWS:** sin ella la API no arranca.
+* `CORS_ORIGINS` — Dominio de CloudFront.
 * `JWT_SECRET` — Gestionado mediante **AWS Secrets Manager**.
-* `JWT_EXPIRES_MINUTES` y `CORS_ORIGINS`.
+* `JWT_EXPIRES_MINUTES`.
+
+### 5. Borrar todo
+
+Vaciar los buckets de la web y de avatares, y después `aws cloudformation delete-stack --stack-name free-lsm-style`.
 
 ## 8. Reglas de Arquitectura y Colaboración
 
 1. **`reglas_lsm.py` es intocable:** El módulo base de reglas LSM se mantiene intacto. Toda lógica de niveles, tolerancia de cuadros o adaptaciones vive en `game-client/lsm_adapter.py` o `backend/app/lsm/`.
 2. **Cero secretos en el repositorio:** Solo se versionan plantillas `.env.example`. Las credenciales y secretos viven en variables locales o en AWS Secrets Manager.
-3. **Binarios pesados fuera de Git:** Archivos como `hand_landmarker.task` y `modelo_lsm.joblib` se excluyen en `.gitignore` y se gestionan durante el empaquetado/despliegue.
+3. **Binarios pesados fuera de Git:** `hand_landmarker.task` se excluye en `.gitignore` y se descarga aparte. `modelo_lsm.joblib` (≈ 770 KB) sí se versiona en `backend/app/data/` y `game-client/`, porque la imagen de Docker y el cliente lo necesitan.
 4. **Flujo de trabajo en equipo:** Trabajo basado en ramas (`develop` y ramas `feat/*`) con integración hacia `main` mediante *Pull Requests* y pruebas automatizadas.
 
 ## 9. Próximos Pasos (Roadmap)
@@ -233,7 +254,7 @@ Proyecto construido de forma colaborativa durante el sprint de hackathon por:
 * **Visión por Computadora y Motor de Juego:** Integración MediaPipe/OpenCV, `lsm_adapter.py` y detectores de niveles.
 * **Interfaz de Usuario y Arte:** Pantallas interactivas, diccionario visual, sprites y experiencia de usuario.
 * **Backend API y Seguridad:** FastAPI, autenticación JWT/bcrypt, contratos de API y suite de pruebas.
-* **Arquitectura Cloud e Infraestructura:** Docker Compose, LocalStack, ECR, ECS Fargate, DynamoDB, S3 y API Gateway.
+* **Arquitectura Cloud e Infraestructura:** Docker Compose, LocalStack, ECR, ECS Fargate, DynamoDB, S3, CloudFront y CloudFormation.
 
 ### ⚠️ Aviso de Propósito Educativo
 
