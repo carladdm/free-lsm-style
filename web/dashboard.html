@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free LSM Style — Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page">
+    <div class="card" style="display:flex; flex-direction:column; gap:20px;">
+      <div style="display:flex; align-items:center; gap:16px;">
+        <img id="avatarDash" class="avatar" src="#" alt="Avatar" />
+        <div>
+          <h2 id="nombreDash">Usuario</h2>
+          <p class="status" id="puntosDash">Puntuación: 0 pts</p>
+        </div>
+      </div>
+
+      <h2>Tablero de puntuaciones</h2>
+      <table class="table">
+        <thead>
+          <tr><th>#</th><th>Usuario</th><th>Puntuación</th><th>Nivel</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>Usuario demo</td><td>1.240</td><td>Nivel 2</td></tr>
+          <tr><td>2</td><td>Jugadora 2</td><td>980</td><td>Nivel 1</td></tr>
+          <tr><td>3</td><td>Jugador 3</td><td>760</td><td>Nivel 1</td></tr>
+        </tbody>
+      </table>
+
+      <a href="index.html">Cerrar sesión</a>
+    </div>
+  </div>
+  <script>
+    const avatar = localStorage.getItem('lsm_avatar');
+    const nombre = localStorage.getItem('lsm_nombre') || 'Usuario';
+    const puntos = localStorage.getItem('lsm_puntos') || '0';
+    document.getElementById('avatarDash').src = avatar || '';
+    document.getElementById('nombreDash').textContent = nombre;
+    document.getElementById('puntosDash').textContent = 'Puntuación: ' + puntos + ' pts';
+  </script>
+</body>
+</html>

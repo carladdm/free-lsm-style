@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free LSM Style — Inicio</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page">
+    <div class="card" style="text-align:center; max-width:400px;">
+      <h1>Free LSM Style!</h1>
+      <p style="color:var(--muted); font-size:12px;">Aprende Lengua de Señas Mexicana con freestyle.</p>
+      <button id="btnLogin" style="width:100%; margin-bottom:12px;">Iniciar sesión</button>
+      <button id="btnRegistro" style="width:100%;">Crear cuenta</button>
+    </div>
+  </div>
+  <script>
+    document.getElementById('btnLogin').addEventListener('click', function() {
+      window.location.href = 'login.html';
+    });
+    document.getElementById('btnRegistro').addEventListener('click', function() {
+      window.location.href = 'register.html';
+    });
+  </script>
+</body>
+</html>

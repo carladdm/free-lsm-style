@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free LSM Style — Registro</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page">
+    <div class="card">
+      <h1>Crear cuenta</h1>
+      <p style="color:var(--muted); font-size:12px;">Únete al juego de LSM.</p>
+      <form id="formRegistro">
+        <label for="name">Nombre completo</label>
+        <input type="text" id="name" placeholder="Juan Pérez" required />
+        <label for="email">Correo electrónico</label>
+        <input type="email" id="email" placeholder="tu@correo.com" required />
+        <label for="password">Contraseña</label>
+        <input type="password" id="password" placeholder="••••••••" required />
+        <label for="avatar" style="cursor:pointer;">Foto de perfil (avatar)</label>
+        <input type="file" id="avatar" accept="image/*" />
+        <p class="status">La foto se usará como tu avatar en el juego.</p>
+        <button type="submit">Registrarse y elegir avatar</button>
+      </form>
+      <p class="status">¿Ya tienes cuenta? <a href="login.html">Inicia sesión</a></p>
+    </div>
+  </div>
+  <script>
+    document.getElementById('formRegistro').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const name = document.getElementById('name').value;
+      const email = document.getElementById('email').value;
+      const avatarInput = document.getElementById('avatar');
+
+      let avatarUrl = '';
+      if (avatarInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+          avatarUrl = ev.target.result;
+          localStorage.setItem('lsm_avatar', avatarUrl);
+          localStorage.setItem('lsm_email', email);
+          localStorage.setItem('lsm_nombre', name);
+          window.location.href = 'avatar-selection.html';
+        };
+        reader.readAsDataURL(avatarInput.files[0]);
+        return;
+      }
+
+      localStorage.setItem('lsm_email', email);
+      localStorage.setItem('lsm_nombre', name);
+      window.location.href = 'avatar-selection.html';
+    });
+  </script>
+</body>
+</html>
