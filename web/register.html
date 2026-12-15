@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free LSM Style — Crear cuenta</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page">
+    <div class="card form">
+      <h2>Crear cuenta</h2>
+      <form id="formRegistro">
+        <label for="name">NOMBRE</label>
+        <input id="name" required maxlength="50" autocomplete="nickname" />
+        <label for="email">EMAIL</label>
+        <input id="email" type="email" required autocomplete="email" />
+        <label for="password">CONTRASEÑA</label>
+        <input id="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+        <p class="ayuda">Entre 8 y 72 caracteres.</p>
+        <button type="submit" id="btnEnviar">Crear cuenta</button>
+      </form>
+      <p id="mensaje" class="mensaje"></p>
+      <a href="login.html">Ya tengo cuenta</a>
+    </div>
+  </div>
+  <script src="js/api.js"></script>
+  <script>
+    const form = document.getElementById('formRegistro');
+    const mensaje = document.getElementById('mensaje');
+    const btn = document.getElementById('btnEnviar');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      btn.disabled = true;
+      mensaje.className = 'mensaje';
+      mensaje.textContent = 'Creando cuenta…';
+      try {
+        await LsmApi.registrar(name, email, password);
+        await LsmApi.iniciarSesion(email, password);
+        location.href = 'avatar-selection.html';
+      } catch (err) {
+        mensaje.className = 'mensaje error';
+        mensaje.textContent = err.estado === 409 ? 'Ese email ya está registrado' : err.message;
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

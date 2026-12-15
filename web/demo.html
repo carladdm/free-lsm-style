@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free LSM Style! · Demo</title>
+<meta name="description" content="Demo de Free LSM Style!: un juego para aprender Lengua de Señas Mexicana con la cámara, desplegado en AWS.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;600;700&display=swap">
+<style>
+  :root {
+    --night: #0E1030;
+    --brick: #181B4A;
+    --card: #1D1745;
+    --ink: #F7F4FF;
+    --soft: #CFCBEE;
+    --orange: #FF7A1A;
+    --teal: #33D6CC;
+    --shadow: #07081C;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--night);
+    color: var(--ink);
+    font-family: 'Poppins', Arial, sans-serif;
+    line-height: 1.55;
+  }
+  img { max-width: 100%; }
+  a { color: var(--teal); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+  .display {
+    font-family: 'Anton', Impact, sans-serif;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    line-height: 1.05;
+    margin: 0;
+  }
+  .or { color: var(--orange); }
+  .tq { color: var(--teal); }
+  .eyebrow {
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin: 0 0 10px;
+  }
+  section { padding: 72px 0; }
+  .brick {
+    background: var(--brick) url("demo/fondo-ladrillo.jpg") center / cover no-repeat;
+  }
+  h2.display { font-size: clamp(30px, 5vw, 48px); margin-bottom: 28px; }
+  .lead { font-size: clamp(16px, 2.2vw, 20px); color: var(--soft); margin: 0; max-width: 640px; }
+
+  /* Hero */
+  .hero { padding: 64px 0 56px; }
+  .hero .wrap { display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+  .hero h1 { font-size: clamp(56px, 11vw, 120px); margin-bottom: 20px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 28px; }
+  .btn {
+    display: inline-block;
+    font-weight: 700;
+    font-size: 16px;
+    text-decoration: none;
+    padding: 14px 26px;
+    border: 3px solid var(--orange);
+    box-shadow: 6px 6px 0 var(--shadow);
+    color: #16133A;
+    background: var(--orange);
+  }
+  .btn.alt { background: transparent; color: var(--ink); border-color: var(--teal); }
+  .btn:hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--shadow); }
+  .btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .chars { display: flex; align-items: flex-end; gap: 8px; flex-shrink: 0; }
+  .chars img { width: 170px; height: 340px; object-fit: contain; image-rendering: pixelated; }
+  .team-line { margin: 22px 0 0; font-size: 14px; font-weight: 600; color: var(--teal); }
+
+  /* Tarjetas */
+  .card {
+    background: var(--card);
+    border: 4px solid var(--orange);
+    box-shadow: 8px 8px 0 var(--shadow);
+    padding: 22px;
+  }
+  .card h3 { font-size: 19px; margin: 0 0 6px; }
+  .card p { margin: 0; color: var(--soft); font-size: 15px; }
+
+  /* Video */
+  .video {
+    width: 100%;
+    aspect-ratio: 760 / 500;
+    display: block;
+    background: var(--shadow);
+    border: 4px solid var(--orange);
+    box-shadow: 8px 8px 0 var(--shadow);
+  }
+  .note { color: var(--soft); font-size: 14px; margin: 18px 0 0; }
+
+  /* Pasos */
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+  .shot { padding: 0; }
+  .shot img { display: block; width: 100%; aspect-ratio: 760 / 500; object-fit: contain; background: var(--shadow); }
+  .shot div { padding: 16px 18px 20px; }
+
+  /* Niveles */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .level { background: rgba(12, 14, 43, .82); border: 3px solid var(--teal); padding: 22px; }
+  .level h3 { margin: 0 0 14px; font-size: 19px; }
+  .hands { display: flex; flex-wrap: wrap; gap: 16px; }
+  .hand { text-align: center; }
+  .hand img { width: 64px; height: 80px; object-fit: contain; display: block; }
+  .hand span { font-family: 'Anton', Impact, sans-serif; font-size: 22px; color: var(--teal); }
+  .chips { display: flex; flex-wrap: wrap; gap: 12px; }
+  .chip {
+    font-family: 'Anton', Impact, sans-serif;
+    font-size: 30px;
+    color: #16133A;
+    background: var(--teal);
+    padding: 4px 16px;
+    box-shadow: 5px 5px 0 var(--shadow);
+  }
+
+  /* Arquitectura */
+  .flow { display: grid; gap: 14px; }
+  .flow-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .node {
+    background: var(--card);
+    border: 3px solid var(--teal);
+    padding: 10px 14px;
+    box-shadow: 5px 5px 0 var(--shadow);
+  }
+  .node.key { border-color: var(--orange); }
+  .node b { display: block; font-size: 16px; }
+  .node small { color: var(--soft); font-size: 13px; }
+  .arrow { color: #8E89C4; font-weight: 700; font-size: 22px; }
+  .route { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-left: 24px; border-left: 4px solid #8E89C4; }
+  .route .path { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: var(--teal); min-width: 150px; }
+  .services { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin-top: 36px; }
+  .svc { background: rgba(12, 14, 43, .82); border: 2px solid #3A3470; padding: 14px 16px; }
+  .svc b { display: block; color: var(--ink); }
+  .svc span { color: var(--soft); font-size: 14px; }
+
+  /* Problemas y costo */
+  .problems { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .problems .card p + p { margin-top: 6px; }
+  .lbl { color: var(--teal); font-weight: 700; }
+  .cost {
+    margin-top: 40px;
+    background: var(--orange);
+    color: #16133A;
+    padding: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 24px 48px;
+    box-shadow: 8px 8px 0 var(--shadow);
+  }
+  .cost .big { font-family: 'Anton', Impact, sans-serif; font-size: clamp(48px, 9vw, 88px); line-height: 1; margin: 0; }
+  .cost .big small { display: block; font-size: .4em; }
+  .cost ul { margin: 0; padding-left: 20px; font-size: 16px; max-width: 560px; }
+
+  /* Equipo */
+  .team { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .member { text-align: center; }
+  .member .photo { width: 150px; height: 150px; object-fit: cover; border: 4px solid var(--teal); }
+  .member h3 { font-family: 'Anton', Impact, sans-serif; font-weight: 400; text-transform: uppercase; font-size: 26px; margin: 14px 0 4px; }
+  .member p { color: var(--teal); margin: 0 0 12px; }
+  .member .flag { height: 24px; width: auto; image-rendering: pixelated; }
+
+  footer { padding: 40px 0 56px; color: var(--soft); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+
+  @media (max-width: 860px) {
+    .hero .wrap { flex-direction: column; align-items: flex-start; }
+    .chars img { width: 120px; height: 240px; }
+    .grid4 { grid-template-columns: 1fr 1fr; }
+    .grid2, .problems, .team { grid-template-columns: 1fr; }
+    section { padding: 52px 0; }
+  }
+  @media (max-width: 520px) {
+    .grid4 { grid-template-columns: 1fr; }
+    .route { padding-left: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .btn:hover { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero brick">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">Hackatón AWS · Demo del MVP</p>
+      <h1 class="display">Free LSM <span class="or">Style!</span></h1>
+      <p class="lead">Aprende Lengua de Señas Mexicana con freestyle: haz la seña frente a la cámara, suma puntos y sube en el ranking.</p>
+      <div class="actions">
+        <a class="btn" href="index.html">Jugar ahora</a>
+        <a class="btn alt" href="#demo">Ver la demo</a>
+      </div>
+      <p class="team-line">Carla Di Monno · Joshua Alexander · Fernando García</p>
+    </div>
+    <div class="chars" aria-hidden="true">
+      <img src="demo/pj-nino.png" alt="">
+      <img src="demo/pj-chica.png" alt="">
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="demo">
+    <div class="wrap">
+      <p class="eyebrow">Demo</p>
+      <h2 class="display">El juego <span class="or">en acción</span></h2>
+      <video class="video" controls muted playsinline preload="metadata" poster="demo/poster.jpg" aria-label="Recorrido de la app: crear cuenta, elegir avatar, jugar haciendo vocales frente a la cámara y ver el ranking">
+        <source src="demo/demo-free-lsm-style.mp4" type="video/mp4">
+        Tu navegador no puede reproducir este video.
+      </video>
+      <p class="note">Grabado sobre la app desplegada en AWS (us-east-2): crear cuenta, elegir avatar, jugar con las vocales y ver el ranking.</p>
+    </div>
+  </section>
+
+  <section class="brick">
+    <div class="wrap">
+      <p class="eyebrow">Cómo se juega</p>
+      <h2 class="display">De punta <span class="or">a punta</span></h2>
+      <div class="grid4">
+        <div class="card shot"><img src="demo/cuenta.png" alt="Pantalla Crear cuenta con nombre, email y contraseña" loading="lazy"><div><h3>1 · Crear cuenta</h3><p>Nombre, email y contraseña. La sesión usa un token JWT.</p></div></div>
+        <div class="card shot"><img src="demo/avatar.png" alt="Pantalla Elige tu avatar con cuatro personajes en pixel art" loading="lazy"><div><h3>2 · Elegir avatar</h3><p>Un personaje del juego o tu propia foto, subida directo a S3.</p></div></div>
+        <div class="card shot"><img src="demo/juego.png" alt="Pantalla de juego: la cámara marca los puntos de la mano y pide la letra E" loading="lazy"><div><h3>3 · Jugar</h3><p>Haz la vocal que pide el juego. La cámara marca tu mano.</p></div></div>
+        <div class="card shot"><img src="demo/ranking.png" alt="Tablero de puntuaciones con el mejor puntaje de cada jugador" loading="lazy"><div><h3>4 · Ranking</h3><p>El mejor puntaje de cada jugador, guardado en DynamoDB.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="eyebrow">Niveles</p>
+      <h2 class="display">De las vocales <span class="or">a las sílabas</span></h2>
+      <div class="grid2">
+        <div class="level">
+          <h3>Nivel 1 · Vocales</h3>
+          <div class="hands">
+            <div class="hand"><img src="assets/manos/A.png" alt="Seña de la letra A"><span>A</span></div>
+            <div class="hand"><img src="assets/manos/E.png" alt="Seña de la letra E"><span>E</span></div>
+            <div class="hand"><img src="assets/manos/I.png" alt="Seña de la letra I"><span>I</span></div>
+            <div class="hand"><img src="assets/manos/O.png" alt="Seña de la letra O"><span>O</span></div>
+            <div class="hand"><img src="assets/manos/U.png" alt="Seña de la letra U"><span>U</span></div>
+          </div>
+        </div>
+        <div class="level">
+          <h3>Nivel 2 · Sílabas</h3>
+          <div class="chips"><span class="chip">MA</span><span class="chip">PA</span><span class="chip">LA</span><span class="chip">SA</span><span class="chip">TA</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="brick">
+    <div class="wrap">
+      <p class="eyebrow">Arquitectura en AWS · us-east-2 (Ohio)</p>
+      <h2 class="display">Una sola <span class="or">entrada HTTPS</span></h2>
+      <div class="flow">
+        <div class="flow-top">
+          <div class="node"><b>Navegador</b><small>juego y web</small></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="node key"><b>API Gateway</b><small>HTTPS y rutas</small></div>
+        </div>
+        <div class="route">
+          <span class="path">/auth /avatar /lsm /scores /leaderboard /dictionary</span>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="node"><b>ALB</b><small>/health</small></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="node key"><b>ECS Fargate</b><small>API FastAPI</small></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="node"><b>DynamoDB · S3 · Secrets Manager</b><small>datos, firma de subidas y secreto JWT</small></div>
+        </div>
+        <div class="route">
+          <span class="path">/avatars/*</span>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="node"><b>S3 avatares</b><small>fotos de perfil</small></div>
+        </div>
+        <div class="route">
+          <span class="path">/, game.html, js, css</span>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="node"><b>S3 web</b><small>la web estática</small></div>
+        </div>
+      </div>
+      <div class="services">
+        <div class="svc"><b>API Gateway</b><span>Dominio HTTPS (la cámara lo exige). Web y API comparten origen: sin CORS.</span></div>
+        <div class="svc"><b>ALB</b><span>Dirección fija para la API y chequeo de salud en /health.</span></div>
+        <div class="svc"><b>ECS Fargate</b><span>1 tarea de 0,25 vCPU y 512 MB con login, puntajes, ranking y /lsm/predict.</span></div>
+        <div class="svc"><b>ECR</b><span>Imagen Docker de la API; conserva las 5 últimas.</span></div>
+        <div class="svc"><b>DynamoDB</b><span>Users (email) y Scores (user_id + created_at), on-demand.</span></div>
+        <div class="svc"><b>S3</b><span>La web estática y las fotos de perfil, subidas con URL firmada.</span></div>
+        <div class="svc"><b>Secrets Manager</b><span>El secreto que firma los JWT, fuera del código.</span></div>
+        <div class="svc"><b>IAM</b><span>Rol de la tarea: solo las 2 tablas y avatars/*.</span></div>
+        <div class="svc"><b>CloudWatch Logs</b><span>Logs del contenedor durante 7 días.</span></div>
+        <div class="svc"><b>CloudFormation</b><span>Crea todo desde infra/aws.yml y lo borra con un comando.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="eyebrow">Lo que aprendimos</p>
+      <h2 class="display">Problemas <span class="or">que resolvimos</span></h2>
+      <div class="problems">
+        <div class="card"><h3>“Explicit deny” en una SCP</h3><p><span class="lbl">Causa:</span> la cuenta solo permite us-east-2.</p><p><span class="lbl">Solución:</span> todo en Ohio.</p></div>
+        <div class="card"><h3>CloudFront respondía 403</h3><p><span class="lbl">Causa:</span> la cuenta pedía verificación con soporte.</p><p><span class="lbl">Solución:</span> API Gateway como entrada HTTPS.</p></div>
+        <div class="card"><h3>Fallaba docker login a ECR</h3><p><span class="lbl">Causa:</span> el administrador de credenciales de Windows rechaza el token largo.</p><p><span class="lbl">Solución:</span> configuración temporal de Docker con el token en un archivo.</p></div>
+        <div class="card"><h3>aws login vencía</h3><p><span class="lbl">Causa:</span> faltaba elegir la cuenta “Bootcamp-AWS”.</p><p><span class="lbl">Solución:</span> elegirla apenas se abre la pestaña.</p></div>
+      </div>
+      <div class="cost">
+        <p class="big">USD 1,5<small>por día</small></p>
+        <ul>
+          <li>Casi todo es el ALB, Fargate y las IP públicas.</li>
+          <li>DynamoDB, S3 y API Gateway cuestan casi nada con este uso.</li>
+          <li>Sin NAT Gateway: las tareas tienen IP pública (ahorra USD 1 por día).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="brick">
+    <div class="wrap">
+      <p class="eyebrow">Equipo</p>
+      <h2 class="display">Distintos <span class="or">husos horarios</span></h2>
+      <div class="team">
+        <div class="card member"><img class="photo" src="demo/carla.png" alt="Foto de Carla Di Monno"><h3>Carla Di Monno</h3><p>PO técnica · Scrum Master · UX/UI &amp; Front-End</p><img class="flag" src="demo/flag-pt-ar.png" alt="Portugal y Argentina"></div>
+        <div class="card member"><img class="photo" src="demo/joshua.png" alt="Foto de Joshua Alexander"><h3>Joshua Alexander</h3><p>Computer Vision &amp; asistencia AWS</p><img class="flag" src="demo/flag-mx.png" alt="México"></div>
+        <div class="card member"><img class="photo" src="demo/fernando.png" alt="Foto de Fernando García"><h3>Fernando García</h3><p>Backend &amp; Infra AWS</p><img class="flag" src="demo/flag-ar.png" alt="Argentina"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="eyebrow">Próximos pasos</p>
+      <h2 class="display">Inclusión <span class="or">en cada ritmo</span></h2>
+      <div class="grid2">
+        <div class="card"><h3>Más diccionario</h3><p>Expansión a sílabas y palabras del diccionario LSM.</p></div>
+        <div class="card"><h3>Más comunidad</h3><p>Escuelas y talleres comunitarios.</p></div>
+      </div>
+      <div class="actions"><a class="btn" href="index.html">Jugar ahora</a></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Free LSM Style! · Hackatón AWS 2026</span>
+    <a href="https://github.com/carladdm/free-lsm-style">Repositorio en GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -5,3 +5,7 @@ pydantic-settings==2.7.1
 pydantic[email]==2.10.4
 bcrypt==4.2.1
 PyJWT==2.10.1
+# Modelo LSM (misma versión con la que se entrenó modelo_lsm.joblib)
+numpy==2.5.5
+scikit-learn==1.9.1
+joblib==1.6.0

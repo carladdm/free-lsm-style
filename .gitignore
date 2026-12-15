@@ -35,3 +35,7 @@ frontend/.env
 .pytest_cache/
 infra/.env
 .claude/settings.local.json
+
+# Demo: el video va solo al bucket de S3
+web/demo/*.mp4
+_tmp_zip/

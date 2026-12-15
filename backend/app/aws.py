@@ -40,7 +40,14 @@ def s3_presign_client():
             endpoint_url=s.s3_public_endpoint,
             config=Config(s3={"addressing_style": "path"}, signature_version="s3v4"),
         )
-    return boto3.client("s3", region_name=s.aws_region, config=Config(signature_version="s3v4"))
+    # En AWS: endpoint regional. Con el global (s3.amazonaws.com), un bucket nuevo fuera de
+    # us-east-1 puede responder con redirección y el navegador corta el preflight de CORS.
+    return boto3.client(
+        "s3",
+        region_name=s.aws_region,
+        endpoint_url=f"https://s3.{s.aws_region}.amazonaws.com",
+        config=Config(s3={"addressing_style": "virtual"}, signature_version="s3v4"),
+    )
 
 
 AVATAR_EXTENSIONS = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
