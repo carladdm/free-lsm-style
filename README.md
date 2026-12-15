@@ -2,7 +2,7 @@
 
 > **Aprende y practica Lengua de Señas Mexicana (LSM) frente a tu cámara web** con retroalimentación visual en tiempo real, niveles progresivos y un ranking global impulsado por servicios cloud de AWS.
 >
-> 🌐 **Demo en línea y video de presentación (AWS `us-east-2`):** [Ver Demo en Vivo (`demo.html`)](https://ftq9xrlvxf.execute-api.us-east-2.amazonaws.com/demo.html)
+> 🌐 **Demo en línea y video de presentación (AWS `us-east-2`):** [Ver Demo en Vivo (`demo.html`)](https://d2mtnlhczbcgis.cloudfront.net/demo.html)
 
 **Free LSM Style! (Bars & Signs en su versión local)** es una aplicación gamificada para aprender y practicar **Lengua de Señas Mexicana (LSM)** mediante visión por computadora en tiempo real y servicios cloud escalables en **AWS**.
 
@@ -181,7 +181,7 @@ cd game-client && pytest
 
 ## 7. Despliegue en AWS (ECR + ECS Fargate)
 
-* **Entorno desplegado (Demo & Video):** [https://ftq9xrlvxf.execute-api.us-east-2.amazonaws.com/demo.html](https://ftq9xrlvxf.execute-api.us-east-2.amazonaws.com/demo.html)
+* **Entorno desplegado (Demo & Video):** [https://d2mtnlhczbcgis.cloudfront.net/demo.html](https://d2mtnlhczbcgis.cloudfront.net/demo.html)
 
 Toda la infraestructura está en [`infra/aws.yml`](infra/aws.yml) (CloudFormation): DynamoDB, S3, ECR, ECS Fargate, ALB, Secrets Manager, roles de IAM y CloudFront. Se crea y se borra con un comando.
 
