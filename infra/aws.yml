@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >
   Free LSM Style! - web (S3), API (ECS Fargate detras de un ALB), DynamoDB y avatares (S3),
-  todo servido por un solo dominio HTTPS de API Gateway (HTTP API).
+  todo servido por una sola distribucion de CloudFront con HTTPS.
 
 Parameters:
   Proyecto:
@@ -15,6 +15,9 @@ Parameters:
   SubnetIds:
     Type: List<AWS::EC2::Subnet::Id>
     Description: Al menos 2 subredes publicas en zonas distintas.
+  CloudFrontPrefixListId:
+    Type: String
+    Description: Prefix list administrada com.amazonaws.global.cloudfront.origin-facing de la region.
   ImageTag:
     Type: String
     Default: latest
@@ -50,27 +53,26 @@ Resources:
         - { AttributeName: created_at, KeyType: RANGE }
 
   # ---------------------------------------------------------------- S3
-  # Lectura publica (la web completa y avatars/*): API Gateway los lee por HTTPS sin firmar.
-  # Escribir sigue siendo privado: la web se sube con la CLI y los avatares con URL pre-firmada.
+  # Ambos buckets son privados: solo CloudFront (con OAC) puede leerlos.
   WebBucket:
     Type: AWS::S3::Bucket
     Properties:
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
-        BlockPublicPolicy: false
+        BlockPublicPolicy: true
         IgnorePublicAcls: true
-        RestrictPublicBuckets: false
+        RestrictPublicBuckets: true
 
   AvatarsBucket:
     Type: AWS::S3::Bucket
     Properties:
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
-        BlockPublicPolicy: false
+        BlockPublicPolicy: true
         IgnorePublicAcls: true
-        RestrictPublicBuckets: false
+        RestrictPublicBuckets: true
       # El navegador sube con PUT directo a S3 (URL pre-firmada). La firma es la que autoriza;
-      # el origen no se puede fijar aca sin crear un ciclo con la API.
+      # el origen no se puede fijar aca sin crear un ciclo con la distribucion.
       CorsConfiguration:
         CorsRules:
           - AllowedMethods: [PUT]
@@ -85,9 +87,12 @@ Resources:
       PolicyDocument:
         Statement:
           - Effect: Allow
-            Principal: "*"
+            Principal: { Service: cloudfront.amazonaws.com }
             Action: s3:GetObject
             Resource: !Sub "${WebBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
 
   AvatarsBucketPolicy:
     Type: AWS::S3::BucketPolicy
@@ -96,9 +101,12 @@ Resources:
       PolicyDocument:
         Statement:
           - Effect: Allow
-            Principal: "*"
+            Principal: { Service: cloudfront.amazonaws.com }
             Action: s3:GetObject
             Resource: !Sub "${AvatarsBucket.Arn}/avatars/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
 
   # ---------------------------------------------------------------- Secreto JWT
   JwtSecret:
@@ -114,14 +122,13 @@ Resources:
   AlbSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      # API Gateway no tiene prefix list: el ALB acepta el puerto 80 desde internet.
-      GroupDescription: ALB de la API - HTTP desde API Gateway
+      GroupDescription: ALB de la API - solo acepta trafico de CloudFront
       VpcId: !Ref VpcId
       SecurityGroupIngress:
         - IpProtocol: tcp
           FromPort: 80
           ToPort: 80
-          CidrIp: 0.0.0.0/0
+          SourcePrefixListId: !Ref CloudFrontPrefixListId
 
   TaskSecurityGroup:
     Type: AWS::EC2::SecurityGroup
@@ -265,8 +272,8 @@ Resources:
             - { Name: USERS_TABLE, Value: !Ref UsersTable }
             - { Name: SCORES_TABLE, Value: !Ref ScoresTable }
             - { Name: AVATARS_BUCKET, Value: !Ref AvatarsBucket }
-            - { Name: AVATARS_CDN_URL, Value: !GetAtt HttpApi.ApiEndpoint }
-            - { Name: CORS_ORIGINS, Value: !GetAtt HttpApi.ApiEndpoint }
+            - { Name: AVATARS_CDN_URL, Value: !Sub "https://${Distribution.DomainName}" }
+            - { Name: CORS_ORIGINS, Value: !Sub "https://${Distribution.DomainName}" }
             - { Name: JWT_EXPIRES_MINUTES, Value: "720" }
           Secrets:
             - { Name: JWT_SECRET, ValueFrom: !Ref JwtSecret }
@@ -300,103 +307,132 @@ Resources:
           ContainerPort: 8000
           TargetGroupArn: !Ref TargetGroup
 
-  # ---------------------------------------------------------------- API Gateway (HTTPS)
-  # Un solo dominio HTTPS (necesario para la camara) que reparte las rutas:
-  # API -> ALB, /avatars/* -> bucket de avatares, todo lo demas -> bucket de la web.
-  HttpApi:
-    Type: AWS::ApiGatewayV2::Api
+  # ---------------------------------------------------------------- CloudFront
+  OriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
     Properties:
-      Name: !Sub "${Proyecto}-http"
-      ProtocolType: HTTP
+      OriginAccessControlConfig:
+        Name: !Sub "${Proyecto}-s3"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
 
-  Stage:
-    Type: AWS::ApiGatewayV2::Stage
+  Distribution:
+    Type: AWS::CloudFront::Distribution
     Properties:
-      ApiId: !Ref HttpApi
-      StageName: $default
-      AutoDeploy: true
-
-  # overwrite:path reenvia la ruta original (/auth/login, /game.html, ...) al destino.
-  ApiIntegration:
-    Type: AWS::ApiGatewayV2::Integration
-    Properties:
-      ApiId: !Ref HttpApi
-      IntegrationType: HTTP_PROXY
-      IntegrationMethod: ANY
-      IntegrationUri: !Sub "http://${LoadBalancer.DNSName}"
-      PayloadFormatVersion: "1.0"
-      RequestParameters: { "overwrite:path": "$request.path" }
-
-  WebIntegration:
-    Type: AWS::ApiGatewayV2::Integration
-    Properties:
-      ApiId: !Ref HttpApi
-      IntegrationType: HTTP_PROXY
-      IntegrationMethod: GET
-      IntegrationUri: !Sub "https://${WebBucket.RegionalDomainName}"
-      PayloadFormatVersion: "1.0"
-      RequestParameters: { "overwrite:path": "$request.path" }
-
-  WebIndexIntegration:
-    Type: AWS::ApiGatewayV2::Integration
-    Properties:
-      ApiId: !Ref HttpApi
-      IntegrationType: HTTP_PROXY
-      IntegrationMethod: GET
-      IntegrationUri: !Sub "https://${WebBucket.RegionalDomainName}/index.html"
-      PayloadFormatVersion: "1.0"
-
-  AvatarsIntegration:
-    Type: AWS::ApiGatewayV2::Integration
-    Properties:
-      ApiId: !Ref HttpApi
-      IntegrationType: HTTP_PROXY
-      IntegrationMethod: GET
-      IntegrationUri: !Sub "https://${AvatarsBucket.RegionalDomainName}"
-      PayloadFormatVersion: "1.0"
-      RequestParameters: { "overwrite:path": "$request.path" }
-
-  RouteAuth:
-    Type: AWS::ApiGatewayV2::Route
-    Properties: { ApiId: !Ref HttpApi, RouteKey: "ANY /auth/{proxy+}", Target: !Sub "integrations/${ApiIntegration}" }
-  RouteAvatar:
-    Type: AWS::ApiGatewayV2::Route
-    Properties: { ApiId: !Ref HttpApi, RouteKey: "ANY /avatar/{proxy+}", Target: !Sub "integrations/${ApiIntegration}" }
-  RouteLsm:
-    Type: AWS::ApiGatewayV2::Route
-    Properties: { ApiId: !Ref HttpApi, RouteKey: "ANY /lsm/{proxy+}", Target: !Sub "integrations/${ApiIntegration}" }
-  RouteScores:
-    Type: AWS::ApiGatewayV2::Route
-    Properties: { ApiId: !Ref HttpApi, RouteKey: "ANY /scores", Target: !Sub "integrations/${ApiIntegration}" }
-  RouteLeaderboard:
-    Type: AWS::ApiGatewayV2::Route
-    Properties: { ApiId: !Ref HttpApi, RouteKey: "ANY /leaderboard", Target: !Sub "integrations/${ApiIntegration}" }
-  RouteDictionary:
-    Type: AWS::ApiGatewayV2::Route
-    Properties: { ApiId: !Ref HttpApi, RouteKey: "ANY /dictionary", Target: !Sub "integrations/${ApiIntegration}" }
-  RouteHealth:
-    Type: AWS::ApiGatewayV2::Route
-    Properties: { ApiId: !Ref HttpApi, RouteKey: "ANY /health", Target: !Sub "integrations/${ApiIntegration}" }
-  RouteDocs:
-    Type: AWS::ApiGatewayV2::Route
-    Properties: { ApiId: !Ref HttpApi, RouteKey: "ANY /docs", Target: !Sub "integrations/${ApiIntegration}" }
-  RouteOpenApi:
-    Type: AWS::ApiGatewayV2::Route
-    Properties: { ApiId: !Ref HttpApi, RouteKey: "ANY /openapi.json", Target: !Sub "integrations/${ApiIntegration}" }
-  RouteAvatars:
-    Type: AWS::ApiGatewayV2::Route
-    Properties: { ApiId: !Ref HttpApi, RouteKey: "GET /avatars/{proxy+}", Target: !Sub "integrations/${AvatarsIntegration}" }
-  RouteIndex:
-    Type: AWS::ApiGatewayV2::Route
-    Properties: { ApiId: !Ref HttpApi, RouteKey: "GET /", Target: !Sub "integrations/${WebIndexIntegration}" }
-  RouteWeb:
-    Type: AWS::ApiGatewayV2::Route
-    Properties: { ApiId: !Ref HttpApi, RouteKey: "$default", Target: !Sub "integrations/${WebIntegration}" }
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub "${Proyecto}: web, API y avatares"
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        PriceClass: PriceClass_100
+        Origins:
+          - Id: web
+            DomainName: !GetAtt WebBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt OriginAccessControl.Id
+            S3OriginConfig: { OriginAccessIdentity: "" }
+          - Id: avatars
+            DomainName: !GetAtt AvatarsBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt OriginAccessControl.Id
+            S3OriginConfig: { OriginAccessIdentity: "" }
+          - Id: api
+            DomainName: !GetAtt LoadBalancer.DNSName
+            CustomOriginConfig:
+              HTTPPort: 80
+              OriginProtocolPolicy: http-only
+        # Web: archivos estaticos con cache (CachingOptimized).
+        DefaultCacheBehavior:
+          TargetOriginId: web
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+        CacheBehaviors:
+          - PathPattern: /avatars/*
+            TargetOriginId: avatars
+            ViewerProtocolPolicy: redirect-to-https
+            Compress: true
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          # API: sin cache (CachingDisabled) y con headers, query y cuerpo del navegador
+          # (AllViewerExceptHostHeader).
+          - PathPattern: /auth/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+          - PathPattern: /avatar/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+          - PathPattern: /lsm/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+          - PathPattern: /scores
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+          - PathPattern: /leaderboard
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+          - PathPattern: /dictionary
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+          - PathPattern: /health
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+          - PathPattern: /docs
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+          - PathPattern: /openapi.json
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
 
 Outputs:
   Url:
     Description: URL publica del juego
-    Value: !GetAtt HttpApi.ApiEndpoint
+    Value: !Sub "https://${Distribution.DomainName}"
+  DistributionId:
+    Value: !Ref Distribution
   WebBucketName:
     Value: !Ref WebBucket
   RepositoryUri:
