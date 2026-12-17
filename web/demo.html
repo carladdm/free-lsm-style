@@ -269,7 +269,7 @@
         <div class="flow-top">
           <div class="node"><b>Navegador</b><small>juego y web</small></div>
           <span class="arrow" aria-hidden="true">→</span>
-          <div class="node key"><b>API Gateway</b><small>HTTPS y rutas</small></div>
+          <div class="node key"><b>CloudFront</b><small>HTTPS, caché y rutas</small></div>
         </div>
         <div class="route">
           <span class="path">/auth /avatar /lsm /scores /leaderboard /dictionary</span>
@@ -283,21 +283,21 @@
         <div class="route">
           <span class="path">/avatars/*</span>
           <span class="arrow" aria-hidden="true">→</span>
-          <div class="node"><b>S3 avatares</b><small>fotos de perfil</small></div>
+          <div class="node"><b>S3 avatares</b><small>fotos de perfil · privado (OAC)</small></div>
         </div>
         <div class="route">
           <span class="path">/, game.html, js, css</span>
           <span class="arrow" aria-hidden="true">→</span>
-          <div class="node"><b>S3 web</b><small>la web estática</small></div>
+          <div class="node"><b>S3 web</b><small>la web estática · privado (OAC)</small></div>
         </div>
       </div>
       <div class="services">
-        <div class="svc"><b>API Gateway</b><span>Dominio HTTPS (la cámara lo exige). Web y API comparten origen: sin CORS.</span></div>
-        <div class="svc"><b>ALB</b><span>Dirección fija para la API y chequeo de salud en /health.</span></div>
+        <div class="svc"><b>CloudFront</b><span>Dominio HTTPS (la cámara lo exige) y caché. Web y API comparten origen: sin CORS.</span></div>
+        <div class="svc"><b>ALB</b><span>Dirección fija para la API y chequeo de salud en /health. Solo acepta tráfico de CloudFront.</span></div>
         <div class="svc"><b>ECS Fargate</b><span>1 tarea de 0,25 vCPU y 512 MB con login, puntajes, ranking y /lsm/predict.</span></div>
         <div class="svc"><b>ECR</b><span>Imagen Docker de la API; conserva las 5 últimas.</span></div>
         <div class="svc"><b>DynamoDB</b><span>Users (email) y Scores (user_id + created_at), on-demand.</span></div>
-        <div class="svc"><b>S3</b><span>La web estática y las fotos de perfil, subidas con URL firmada.</span></div>
+        <div class="svc"><b>S3</b><span>La web estática y las fotos de perfil, subidas con URL firmada. Buckets privados: solo CloudFront los lee (OAC).</span></div>
         <div class="svc"><b>Secrets Manager</b><span>El secreto que firma los JWT, fuera del código.</span></div>
         <div class="svc"><b>IAM</b><span>Rol de la tarea: solo las 2 tablas y avatars/*.</span></div>
         <div class="svc"><b>CloudWatch Logs</b><span>Logs del contenedor durante 7 días.</span></div>
@@ -312,7 +312,7 @@
       <h2 class="display">Problemas <span class="or">que resolvimos</span></h2>
       <div class="problems">
         <div class="card"><h3>“Explicit deny” en una SCP</h3><p><span class="lbl">Causa:</span> la cuenta solo permite us-east-2.</p><p><span class="lbl">Solución:</span> todo en Ohio.</p></div>
-        <div class="card"><h3>CloudFront respondía 403</h3><p><span class="lbl">Causa:</span> la cuenta pedía verificación con soporte.</p><p><span class="lbl">Solución:</span> API Gateway como entrada HTTPS.</p></div>
+        <div class="card"><h3>CloudFront respondía 403</h3><p><span class="lbl">Causa:</span> la cuenta pedía verificación con soporte.</p><p><span class="lbl">Solución:</span> API Gateway como entrada HTTPS mientras tanto; con la cuenta verificada, CloudFront + OAC y los buckets privados.</p></div>
         <div class="card"><h3>Fallaba docker login a ECR</h3><p><span class="lbl">Causa:</span> el administrador de credenciales de Windows rechaza el token largo.</p><p><span class="lbl">Solución:</span> configuración temporal de Docker con el token en un archivo.</p></div>
         <div class="card"><h3>aws login vencía</h3><p><span class="lbl">Causa:</span> faltaba elegir la cuenta “Bootcamp-AWS”.</p><p><span class="lbl">Solución:</span> elegirla apenas se abre la pestaña.</p></div>
       </div>
@@ -320,7 +320,7 @@
         <p class="big">USD 1,5<small>por día</small></p>
         <ul>
           <li>Casi todo es el ALB, Fargate y las IP públicas.</li>
-          <li>DynamoDB, S3 y API Gateway cuestan casi nada con este uso.</li>
+          <li>DynamoDB, S3 y CloudFront cuestan casi nada con este uso.</li>
           <li>Sin NAT Gateway: las tareas tienen IP pública (ahorra USD 1 por día).</li>
         </ul>
       </div>
